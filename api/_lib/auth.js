@@ -15,7 +15,8 @@ const DIAS = 14;
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';')
   .map(c => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()]; }).filter(([k]) => k));
 
-const conferirMestraConfigurada = () => !!(process.env.INSIGHTS_USER && process.env.INSIGHTS_PASS); // sem as variáveis, a conta mestra não existe
+// Sem as variáveis, a conta mestra não existe. Em produção, senha com menos de 14 caracteres também a desliga (admin/admin é adivinhada em minutos).
+const conferirMestraConfigurada = () => !!(process.env.INSIGHTS_USER && process.env.INSIGHTS_PASS) && (!process.env.VERCEL || process.env.INSIGHTS_PASS.length >= 14);
 
 function iguais(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -25,7 +26,7 @@ function iguais(a, b) {
 // Confere usuário/senha da conta mestra (formulário de entrada).
 function conferirMestra(usuario, senha) {
   const { INSIGHTS_USER: u, INSIGHTS_PASS: p } = process.env;
-  return !!(u && p) && iguais(`${usuario}:${senha}`, `${u}:${p}`);
+  return conferirMestraConfigurada() && iguais(`${usuario}:${senha}`, `${u}:${p}`);
 }
 
 // Resumo do usuário+senha mestres de agora. Quem entrou com a senha antiga cai assim que ela é trocada na Vercel.

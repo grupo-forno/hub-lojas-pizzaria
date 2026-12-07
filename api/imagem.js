@@ -22,6 +22,7 @@ module.exports = async (req, res) => {
       const id = Number(new URL(req.url, 'http://x').searchParams.get('id'));
       if (!Number.isInteger(id) || id < 1) return res.status(404).end();
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable'); // cada envio ganha um id novo
       const pedido = req.headers.range;

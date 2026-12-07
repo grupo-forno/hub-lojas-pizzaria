@@ -9,6 +9,7 @@ const { ICONES, REDES } = require('../icones.js');
 const { resultados, funil } = require('./_lib/resultados.js');
 const campanhas = require('./_lib/campanhas.js');
 const { enderecoDoSite } = require('./_lib/email.js');
+const { FUSO, ISO, datas } = require('./_lib/periodo.js');
 
 const CAMPOS = ['titulo', 'rodape', 'cor', 'cor_topo', 'cor_bloco', 'cor_texto', 'fonte', 'estilo', 'sombra', 'contorno', 'capa', 'logo', 'instagram',
   'capa_tipo', 'capa_video', 'capa_fotos', 'capa_intervalo', 'logo_tamanho']; // fundo do topo (foto, vídeo ou carrossel) e tamanho da logo
@@ -230,6 +231,13 @@ async function salvar({ config, links }, usuario) {
   }
 }
 
+// Tela de entrada e painel: política que só deixa rodar o script/estilo da própria página (código novo a cada acesso).
+const comPolitica = (res, arquivo) => {
+  const n = require('crypto').randomBytes(16).toString('base64');
+  res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self' 'nonce-${n}'; style-src 'self' 'nonce-${n}' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests`);
+  return fs.readFileSync(path.join(__dirname, arquivo), 'utf8').replace(/<(script|style)>/g, `<$1 nonce="${n}">`);
+};
+
 const siteOuNulo = req => { try { return enderecoDoSite(req); } catch { return null; } }; // sem SITE_URL a tela mostra só o link completo
 
 module.exports = async (req, res) => {
@@ -241,7 +249,7 @@ module.exports = async (req, res) => {
     if (!eu) { // sem sessão: a página mostra a tela de entrada; as chamadas de dados recebem 401
       if (req.method === 'GET' && !['dados', 'resultados', 'funil', 'campanhas', 'campanha', 'historico', 'usuarios'].some(k => q.has(k))) {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.status(200).send(fs.readFileSync(path.join(__dirname, '_login.html')));
+        return res.status(200).send(comPolitica(res, '_login.html'));
       }
       return res.status(401).json({ erro: 'Sua sessão acabou. Entre de novo.' });
     }
@@ -249,18 +257,23 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       if (q.has('dados')) return res.status(200).json({ ...(await carregar()), usuario, eu: { id: eu.id, nome: eu.nome, email: eu.email, papel: eu.papel, mestra: eu.mestra } });
       if (q.has('usuarios')) return eu.papel === 'admin' ? res.status(200).json({ usuarios: await usuarios.listar() }) : res.status(403).json({ erro: 'Só administradores gerenciam usuários.' });
-      const dias = [7, 30, 90].includes(Number(q.get('dias'))) ? Number(q.get('dias')) : 30;
+      const dias0 = [7, 14, 30, 90].includes(Number(q.get('dias'))) ? Number(q.get('dias')) : 30;
+      const dias = [7, 30, 90].includes(dias0) ? dias0 : 30; // Resultados e Funil seguem com 7/30/90; só as campanhas aceitam 14 e datas
+      let per = dias0;
+      // período por datas (ontem, personalizado, um dia): só nas campanhas; de <= ate <= hoje e no máximo 1 ano
+      const [de, ate] = [q.get('de'), q.get('ate')];
+      if (ISO.test(de || '') && ISO.test(ate || '') && de <= ate && ate <= new Date().toLocaleDateString('sv-SE', { timeZone: FUSO }) && (new Date(ate) - new Date(de)) / 864e5 < 366 && !isNaN(new Date(de))) per = { de, ate };
       // filtros: só códigos simples (letras, números, ponto, traço, _); a campanha é o utm_id cadastrado (pf_ + 10 hex)
       const filtros = {};
       for (const k of ['unidade', 'botao', 'origem']) if (/^[\w.-]{1,80}$/.test(q.get(k) || '')) filtros[k] = q.get(k);
       if (q.get('campanha')) { if (!campanhas.UID.test(q.get('campanha'))) return res.status(400).json({ erro: 'Campanha inválida.' }); filtros.campanha = q.get('campanha'); }
       if (q.has('resultados')) return res.status(200).json(await resultados(dias, filtros));
       if (q.has('funil')) return res.status(200).json(await funil(dias, filtros));
-      if (q.has('campanhas')) return res.status(200).json({ campanhas: await campanhas.listar(dias, siteOuNulo(req)), dias });
-      if (q.has('campanha')) { const d = filtros.campanha && await campanhas.detalhe(filtros.campanha, dias, siteOuNulo(req)); return d ? res.status(200).json(d) : res.status(404).json({ erro: 'Campanha não encontrada.' }); }
+      if (q.has('campanhas')) return res.status(200).json({ campanhas: await campanhas.listar(per, siteOuNulo(req)), dias: per, periodo: datas(per) });
+      if (q.has('campanha')) { const d = filtros.campanha && await campanhas.detalhe(filtros.campanha, per, siteOuNulo(req)); return d ? res.status(200).json(d) : res.status(404).json({ erro: 'Campanha não encontrada.' }); }
       if (q.has('historico')) return res.status(200).json((await query('select ts, usuario, mudancas from alteracoes order by id desc limit 100')).rows);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      return res.status(200).send(fs.readFileSync(path.join(__dirname, '_admin.html')));
+      return res.status(200).send(comPolitica(res, '_admin.html'));
     }
     if (req.method !== 'POST') return res.status(405).end();
     // O navegador manda a senha sozinho para qualquer site; este cabeçalho só existe em chamadas da nossa tela.

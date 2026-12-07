@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { query } = require('./db.js');
 const ga = require('./ga.js');
 const rga = require('./resultados-ga.js');
-const { inicio } = require('./periodo.js');
+const { janela, datas, anterior, FUSO } = require('./periodo.js');
 const { identificar } = require('../../analytics.js');
 const { lojas: LOJAS } = require('../../lojas.js');
 
@@ -20,7 +20,8 @@ const SEM_GA = { estado: 'indisponivel', motivo: 'O Google Analytics só aparece
 
 // Eventos da campanha: os que trazem o utm_id dela; e os ANTIGOS (sem utm_id) cujos origem/meio/campanha são exatamente os dela
 // (os três são únicos entre campanhas, então a correspondência é verificável). Venda nunca usa essa ponte: só o utm_id.
-const DA_CAMPANHA = `(e.campanha_id = c.uid or (e.campanha_id is null and e.origem = c.origem and e.meio = c.meio and e.campanha = c.campanha))`;
+// Os registros sem utm_id já recebem a campanha pelo nome ao serem gravados (db.js e evento.js): basta o campanha_id.
+const DA_CAMPANHA = `e.campanha_id = c.uid`;
 
 const slug = v => String(v ?? '').trim();
 function linkDaCampanha(site, c) {
@@ -45,7 +46,10 @@ async function criar(b, site) {
     c.codigo = pedido || codigoAleatorio();
     c.link = linkDaCampanha(site, c);
     try {
-      const r = await query(`insert into campanhas (uid, codigo, nome, origem, meio, campanha, conteudo, termo, link) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLUNAS}`,
+      // Registros antigos (sem utm_id) com a mesma origem/meio/campanha passam a ser desta campanha, na mesma instrução.
+      const r = await query(`with nova as (insert into campanhas (uid, codigo, nome, origem, meio, campanha, conteudo, termo, link) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLUNAS}),
+        antigos as (update eventos set campanha_id = $1, campanha_por_nome = true where campanha_id is null and origem = $4 and meio = $5 and campanha = $6)
+        select * from nova`,
         [c.uid, c.codigo, c.nome, c.origem, c.meio, c.campanha, c.conteudo, c.termo, c.link]);
       return { status: 200, corpo: { campanha: comCurto(r.rows[0], site) } };
     } catch (e) {
@@ -79,55 +83,74 @@ async function idsEmFoco(uid, origem) {
   return (await query('select uid from campanhas')).rows.map(r => r.uid);
 }
 
-// Lista com resultados do período: visitas e cliques do hub (banco) + pedidos e receita (GA4, só pelo utm_id).
+// Lista com resultados do período: visitas e cliques do hub (banco) + chegadas, pedidos e receita (GA4, só pelo utm_id).
 async function listar(dias, site) {
-  const DE = inicio(dias - 1);
+  const { DE, ATE } = janela(datas(dias));
   const [lista, hub] = await Promise.all([
     todas(),
     query(`select c.uid, count(*) filter (where e.tipo = 'view')::int visitas, count(*) filter (where e.tipo = 'click')::int cliques,
-      count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido, count(*) filter (where e.id is not null and e.campanha_id is null)::int antigos
-      from campanhas c left join eventos e on ${DA_CAMPANHA} and e.ts >= ${DE} group by c.uid`),
+      count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido, count(*) filter (where e.campanha_por_nome)::int antigos
+      from campanhas c left join eventos e on ${DA_CAMPANHA} and e.ts >= ${DE} and e.ts < ${ATE} group by c.uid`),
   ]);
   const porUid = Object.fromEntries(hub.rows.map(r => [r.uid, r]));
   let vendas = null;
   if (ga.configurado() && lista.length) {
-    try { vendas = await rga.vendasDe(ga, dias, lista.map(c => c.uid)); } catch (e) { console.error('campanhas ga', e.message); }
+    try { vendas = await rga.vendasDe(ga, datas(dias), lista.map(c => c.uid)); } catch (e) { console.error('campanhas ga', e.message); }
   }
-  const medida = (c, campo) => {
+  const medida = (c, campo, evento = 'purchase') => {
     if (!ga.configurado()) return SEM_GA;
     if (!vendas?.vendas.porCampanha) return { estado: 'indisponivel' };
-    return rga.medida(vendas.vendas.porCampanha[c.uid]?.[campo] ?? 0, vendas.cobertura, 'purchase');
+    return rga.medida(vendas.vendas.porCampanha[c.uid]?.[campo] ?? 0, vendas.cobertura, evento);
   };
-  return lista.map(c => ({ ...comCurto(c, site), ...(porUid[c.uid] || { visitas: 0, cliques: 0, cliques_pedido: 0, antigos: 0 }), pedidos: medida(c, 'compras'), receita: medida(c, 'receita') }));
+  return lista.map(c => ({ ...comCurto(c, site), ...(porUid[c.uid] || { visitas: 0, cliques: 0, cliques_pedido: 0, antigos: 0 }),
+    chegadas: medida(c, 'sessoes', 'page_view'), pedidos: medida(c, 'compras'), receita: medida(c, 'receita') }));
 }
 
-// Uma campanha: cliques por botão e unidade, vendas (só pelo utm_id) e as etapas disponíveis da jornada.
+// Uma campanha no período: totais (e os do período anterior, do mesmo tamanho), dia a dia, horário, aparelhos,
+// cliques por botão e unidade, vendas (só pelo utm_id) e as etapas da jornada na Tuigo.
 async function detalhe(uid, dias, site) {
   const c = (await query(`select ${COLUNAS} from campanhas where uid = $1`, [uid])).rows[0];
   if (!c) return null;
-  const DE = inicio(dias - 1);
-  const [botoesDb, orfaos, totais, nomes] = await Promise.all([
+  const P = datas(dias), A = anterior(dias);
+  const { DE, ATE } = janela(P), J = janela(A);
+  const daCampanha = (de, ate) => `from eventos e, campanhas c where c.uid = $1 and ${DA_CAMPANHA} and e.ts >= ${de} and e.ts < ${ate}`;
+  const TOTAIS = `count(*) filter (where e.tipo = 'view')::int visitas, count(*) filter (where e.tipo = 'abrir')::int aberturas, count(*) filter (where e.tipo = 'click')::int cliques,
+      count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido, count(*) filter (where e.campanha_por_nome)::int antigos`;
+  const [botoesDb, orfaos, totais, antes, diario, horas, aparelhos, nomes] = await Promise.all([
     query(`select l.id, l.acao, l.titulo, l.url, l.loja, l.ativo, b.nome bnome, b.titulo btitulo, b.loja bloja,
-      (select count(*)::int from eventos e, campanhas c where c.uid = $1 and ${DA_CAMPANHA} and e.link_id = l.id and e.tipo = 'click' and e.ts >= ${DE}) cliques
+      (select count(*)::int ${daCampanha(DE, ATE)} and e.link_id = l.id and e.tipo = 'click') cliques
       from links l left join links b on b.id = l.pai where l.tipo = 'acao' order by b.ordem, b.id, l.ordem, l.id`, [uid]),
-    query(`select e.link_id, count(*)::int cliques from eventos e, campanhas c where c.uid = $1 and ${DA_CAMPANHA} and e.tipo = 'click' and e.link_id is not null and e.ts >= ${DE}
+    query(`select e.link_id, count(*)::int cliques ${daCampanha(DE, ATE)} and e.tipo = 'click' and e.link_id is not null
       and not exists (select 1 from links l where l.id = e.link_id) group by 1 order by 2 desc`, [uid]),
-    query(`select count(*) filter (where e.tipo = 'view')::int visitas, count(*) filter (where e.tipo = 'abrir')::int aberturas, count(*) filter (where e.tipo = 'click')::int cliques,
-      count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido, count(*) filter (where e.campanha_id is null)::int antigos
-      from eventos e, campanhas c where c.uid = $1 and ${DA_CAMPANHA} and e.ts >= ${DE}`, [uid]),
+    query(`select ${TOTAIS} ${daCampanha(DE, ATE)}`, [uid]),
+    query(`select ${TOTAIS} ${daCampanha(J.DE, J.ATE)}`, [uid]),
+    query(`select to_char(e.ts at time zone '${FUSO}', 'YYYY-MM-DD') dia, count(*) filter (where e.tipo = 'view')::int visitas,
+      count(*) filter (where e.tipo = 'click')::int cliques, count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido
+      ${daCampanha(DE, ATE)} group by 1 order by 1`, [uid]),
+    query(`select extract(hour from e.ts at time zone '${FUSO}')::int hora, count(*) filter (where e.tipo = 'view')::int visitas,
+      count(*) filter (where e.tipo = 'click' and e.acao = 'pedido')::int cliques_pedido ${daCampanha(DE, ATE)} group by 1 order by 1`, [uid]),
+    query(`select coalesce(e.dispositivo, 'sem informação') dispositivo, count(*)::int visitas ${daCampanha(DE, ATE)} and e.tipo = 'view' group by 1 order by 2 desc`, [uid]),
     query(`select distinct on (loja) loja, coalesce(nullif(titulo, ''), nome) nome from links where tipo = 'bloco' and loja is not null and loja <> '' order by loja, ordem`),
   ]);
   const nomeLoja = Object.fromEntries(nomes.rows.map(n => [n.loja, n.nome]));
   const configurado = ga.configurado();
-  let vendas = null, jornada = null;
+  const erros = {};
+  const anotar = nome => e => { erros[nome] = String(e.message).slice(0, 300); return null; };
+  let vendas = null, jornada = null, porDia = null;
   if (configurado) {
-    [vendas, jornada] = await Promise.all([
-      rga.vendasDe(ga, dias, [uid]).catch(() => null),
-      rga.funil(ga, dias, { ids: [uid] }, { entreDominios: process.env.GA4_ENTRE_DOMINIOS === '1' }).catch(() => null),
+    [vendas, jornada, porDia] = await Promise.all([
+      rga.vendasDe(ga, P, [uid]).catch(anotar('vendas')),
+      rga.funil(ga, P, { ids: [uid] }, { entreDominios: process.env.GA4_ENTRE_DOMINIOS === '1' }).catch(anotar('funil')),
+      rga.vendasPorDia(ga, P, [uid]).catch(anotar('vendas_por_dia')),
     ]);
+    Object.assign(erros, vendas?.erros, jornada?.erros);
   }
   const v = vendas?.vendas, cob = vendas?.cobertura;
-  const med = (x, campo) => (!configurado ? SEM_GA : !x ? { estado: 'indisponivel' } : rga.medida(x[campo] ?? 0, cob, 'purchase'));
+  const med = (x, campo, evento = 'purchase') => (!configurado ? SEM_GA : !x ? { estado: 'indisponivel' } : rga.medida(x[campo] ?? 0, cob, evento));
+  // O total da campanha é a linha dela no relatório por campanha (com uma campanha só é o mesmo número da consulta sem dimensão,
+  // que o GA4 às vezes recusa). Sem linha = nenhuma sessão dela chegou à Tuigo: zero.
+  const vazio = { sessoes: 0, carrinho: 0, checkout: 0, compras: 0, receita: 0, compradores: 0 };
+  const total = v?.porCampanha ? (v.porCampanha[uid] || vazio) : v?.total;
   // Venda por botão só com evidência: o hub grava o id do botão em utm_term quando a campanha não define termo.
   // Se a campanha define o próprio termo, não há como distinguir os botões: as vendas ficam só no total.
   const semEvidencia = !!c.termo;
@@ -141,13 +164,19 @@ async function detalhe(uid, dias, site) {
     return { link_id: b.id, button_id: id.button_id, button_type: id.button_type, unidade, unidade_nome: nomeLoja[unidade] || '', ativo: b.ativo, cliques: b.cliques,
       nome: !b.titulo ? (b.bnome || `Link ${b.id}`) : !b.bnome || b.bnome === b.titulo ? b.titulo : `${b.bnome} › ${b.titulo}`, pedidos: vendaBotao('compras'), receita: vendaBotao('receita') };
   }).filter(b => b.cliques > 0 || b.pedidos.valor > 0).concat(orfaos.rows.map(o => ({ link_id: o.link_id, nome: `Link ${o.link_id} (removido)`, removido: true, cliques: o.cliques })));
-  const porUnidade = {};
-  for (const b of botoes) if (b.unidade) porUnidade[b.unidade] = (porUnidade[b.unidade] || 0) + b.cliques;
+  // Unidades: cliques do hub (banco) + chegadas, pedidos e receita na Tuigo (GA4, pela página de entrada da loja).
+  const cliquesUnidade = {};
+  for (const b of botoes) if (b.unidade) cliquesUnidade[b.unidade] = (cliquesUnidade[b.unidade] || 0) + b.cliques;
+  const lojasGa = v?.porUnidade ? Object.keys(v.porUnidade).filter(Boolean) : [];
+  const unidades = [...new Set([...Object.keys(cliquesUnidade), ...lojasGa])].map(loja => {
+    const x = v?.porUnidade ? (v.porUnidade[loja] || vazio) : null;
+    return { loja, nome: nomeLoja[loja] || loja, cliques: cliquesUnidade[loja] || 0, chegadas: med(x, 'sessoes', 'page_view'), pedidos: med(x, 'compras'), receita: med(x, 'receita') };
+  }).filter(u => u.cliques || u.chegadas.valor || u.pedidos.valor).sort((a, b) => (b.receita.valor || 0) - (a.receita.valor || 0) || b.cliques - a.cliques);
   return {
-    campanha: comCurto(c, site), dias, hub: totais.rows[0], botoes,
-    unidades: Object.entries(porUnidade).map(([loja, cliques]) => ({ loja, nome: nomeLoja[loja] || loja, cliques })).filter(u => u.cliques),
-    vendas: { pedidos: med(v?.total, 'compras'), receita: med(v?.total, 'receita'), compradores: med(v?.total, 'compradores') },
-    jornada,
+    campanha: comCurto(c, site), dias, periodo: P, anterior: A, hub: totais.rows[0], hubAnterior: antes.rows[0],
+    diario: diario.rows, horas: horas.rows, aparelhos: aparelhos.rows, botoes, unidades,
+    vendas: { chegadas: med(total, 'sessoes', 'page_view'), carrinho: med(total, 'carrinho', 'add_to_cart'), pedidos: med(total, 'compras'), receita: med(total, 'receita'), compradores: med(total, 'compradores') },
+    vendasDia: configurado ? porDia : null, jornada, erros,
   };
 }
 

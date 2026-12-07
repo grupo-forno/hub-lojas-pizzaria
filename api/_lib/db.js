@@ -1,8 +1,13 @@
 // Banco do Pede Forno (Postgres). Cria as tabelas e o conteúdo inicial na primeira chamada.
 const { Pool } = require('pg');
 
-// ponytail: sem TLS (Postgres do Easypanel não vem com isso); só guardamos contagens e configuração.
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000 });
+// Criptografia até o banco: DATABASE_CA (certificado do servidor, confere a identidade) ou DATABASE_SSL=1 (criptografa, sem conferir a identidade).
+// Em produção, sem nenhuma das duas, a senha e os dados trafegam sem proteção entre a Vercel e o banco.
+const ssl = process.env.DATABASE_CA ? { ca: process.env.DATABASE_CA.split('\\n').join('\n'), rejectUnauthorized: true } : process.env.DATABASE_SSL === '1' ? { rejectUnauthorized: false } : undefined;
+if (process.env.VERCEL && !ssl && !/sslmode=/.test(process.env.DATABASE_URL || '')) console.warn('ATENÇÃO: conexão com o banco sem criptografia (defina DATABASE_SSL=1 ou DATABASE_CA).');
+// Quando o TLS é pedido por aqui, um sslmode=disable esquecido na URL não pode desligá-lo (a URL vence as opções do Pool).
+const urlBanco = (() => { try { const u = new URL(process.env.DATABASE_URL); if (ssl) u.searchParams.delete('sslmode'); return u.href; } catch { return process.env.DATABASE_URL; } })();
+const pool = new Pool({ connectionString: urlBanco, ssl, max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000 });
 
 const ESQUEMA = `
 create table if not exists config (chave text primary key, valor text not null);
@@ -84,6 +89,21 @@ create index if not exists eventos_campanha on eventos (campanha_id) where campa
 alter table campanhas add column if not exists codigo text;
 update campanhas set codigo = substr(md5(uid), 1, 6) where codigo is null;
 create unique index if not exists campanhas_codigo on campanhas (codigo);
+-- Registros sem utm_id (links antigos) ganham o utm_id da campanha de mesma origem/meio/campanha (única por campanha) ao serem gravados,
+-- ao criar a campanha e, uma vez, para o que já existia. Assim as consultas filtram só por campanha_id e usam o índice.
+alter table eventos add column if not exists campanha_por_nome boolean not null default false;
+create index if not exists eventos_campanha_ts on eventos (campanha_id, ts) where campanha_id is not null;
+drop index if exists eventos_campanha;
+create table if not exists migracoes (nome text primary key, ts timestamptz not null default now());
+do $$ begin
+  if not exists (select 1 from migracoes where nome = 'campanha_por_nome') then
+    update eventos e set campanha_id = c.uid, campanha_por_nome = true from campanhas c
+      where e.campanha_id is null and e.origem = c.origem and e.meio = c.meio and e.campanha = c.campanha;
+    insert into migracoes (nome) values ('campanha_por_nome');
+  end if;
+end $$;
+-- Respostas do Google Analytics guardadas por um tempo (cota da API e velocidade). Só o resumo da consulta vira chave.
+create table if not exists cache_ga (chave text primary key, valor jsonb not null, expira timestamptz not null);
 `;
 
 const TUIGO = 'https://fornopaulista.tuigoapp.com.br';

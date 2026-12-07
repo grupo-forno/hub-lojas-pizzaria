@@ -53,6 +53,7 @@ const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const ATRASO = Math.min(Number(process.env.ATRASO_MS) || 0, 20000);
 const eMidia = p => p === '/api/imagem' || /\.(jpe?g|png|webp|mp4|webm)$/i.test(p);
 
+const CSP_HOME = require('../vercel.json').headers.find(h => h.source === '/').headers[0].value;
 const servir = (req, res) => {
   const u = new URL(req.url, 'http://x');
   const curto = u.pathname.match(/^\/l\/([^/]+)$/); // o rewrite /l/:codigo do vercel.json
@@ -75,6 +76,7 @@ const servir = (req, res) => {
   fs.readFile(f, (e, d) => {
     if (e) { res.statusCode = 404; return res.end(); }
     res.setHeader('content-type', tipos[path.extname(f)] || 'application/octet-stream');
+    if (u.pathname === '/') res.setHeader('content-security-policy', CSP_HOME); // a mesma política que a Vercel envia (vercel.json): aqui dá para ver o que ela bloquearia
     res.end(d);
   });
 };

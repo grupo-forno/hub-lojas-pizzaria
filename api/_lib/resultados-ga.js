@@ -20,7 +20,7 @@ const ID_CAMPANHA = 'sessionManualCampaignId';
 const LOJA_TUIGO = '/fornopaulista'; // as páginas da Tuigo são /<código-da-loja>/pedidos; o hub pousa em /
 
 const dia = atras => new Date(Date.now() - atras * 864e5).toLocaleDateString('sv-SE', { timeZone: FUSO }); // AAAA-MM-DD
-const periodo = dias => [{ startDate: dia(dias - 1), endDate: dia(0) }]; // o GA4 conta o dia no fuso da propriedade
+const periodo = dias => [typeof dias === 'object' ? { startDate: dias.de, endDate: dias.ate } : { startDate: dia(dias - 1), endDate: dia(0) }]; // o GA4 conta o dia no fuso da propriedade
 
 const F = {
   igual: (campo, valor) => ({ filter: { fieldName: campo, stringFilter: { matchType: 'EXACT', value: valor } } }),
@@ -67,6 +67,14 @@ async function vendas(ga, dias, ids, unidade, tentar) {
     tentar('vendas_botao', async () => Object.fromEntries(linhas(await rel([ID_CAMPANHA, 'sessionManualTerm'])).map(({ d, m }) => [`${d[0]}|${semVazio(d[1])}`, deLinha(m)]))),
   ]);
   return { total, porCampanha, porUnidade, porBotao };
+}
+
+// Vendas dia a dia das campanhas `ids` (mesmo filtro das vendas: utm_id + sessão que pousou na Tuigo). Chave AAAA-MM-DD.
+async function vendasPorDia(ga, dias, ids) {
+  if (!ids.length) return {};
+  const r = await ga.relatorio({ dateRanges: periodo(dias), dimensions: [{ name: 'date' }], metrics: METRICAS_LOJA.map(name => ({ name })),
+    dimensionFilter: F.e(F.lista(ID_CAMPANHA, ids), F.comeca('landingPage', LOJA_TUIGO)), limit: 400 });
+  return Object.fromEntries(linhas(r).map(({ d, m }) => [`${d[0].slice(0, 4)}-${d[0].slice(4, 6)}-${d[0].slice(6, 8)}`, deLinha(m)]));
 }
 
 // Só as vendas (com a cobertura dos eventos para distinguir zero de "ainda não medido"): usado pela lista de campanhas.
@@ -159,4 +167,4 @@ async function funil(ga, dias, f = {}, { entreDominios = false } = {}) {
   return { dias, janela: `${JANELA / 60} min`, filtros: { unidade: f.unidade, botao: f.botao }, filtrosHub, passos, jornada, erros };
 }
 
-module.exports = { medir, vendasDe, funil, medida, TIPOS_PEDIDO, ID_CAMPANHA };
+module.exports = { medir, vendasDe, vendasPorDia, funil, medida, TIPOS_PEDIDO, ID_CAMPANHA };

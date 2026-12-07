@@ -168,7 +168,13 @@ const chamar = (h, req) => new Promise(ok => {
     // Link antigo (sem utm_id) com origem/meio/campanha exatamente os da B: associado, e marcado como antigo
     for (let i = 0; i < 2; i++) await ev({ tipo: 'view', origem: 'instagram', meio: 'organic_social', campanha: 'bio' });
     await ev({ tipo: 'view', origem: 'instagram', meio: 'organic_social', campanha: 'bio_outra' }); // parecido, não é igual: fora
-    assert.equal((await query('select count(*)::int n from eventos where campanha_id is not null')).rows[0].n, 5);
+    // 4 da A + 1 de fora (com utm_id) + 2 antigos da B (recebem o utm_id da B ao gravar, marcados como "por nome")
+    assert.equal((await query('select count(*)::int n from eventos where campanha_id is not null')).rows[0].n, 7);
+    assert.equal((await query('select count(*)::int n from eventos where campanha_por_nome and campanha_id = $1', [falso.CAMPANHA_B])).rows[0].n, 2);
+    // Campanha criada depois dos registros antigos: eles passam a ser dela no cadastro
+    await ev({ tipo: 'view', origem: 'email', meio: 'email', campanha: 'antes_do_cadastro' });
+    const tardia = (await campanhas.operar({ acao: 'criar', nome: 'Depois', origem: 'email', meio: 'email', campanha: 'antes_do_cadastro' }, SITE)).corpo.campanha;
+    assert.equal((await query('select count(*)::int n from eventos where campanha_id = $1 and campanha_por_nome', [tardia.uid])).rows[0].n, 1);
     await query("insert into eventos (tipo, link_id, acao) values ('click', 99999, 'link')");
     falso.instalar(gaMod);
     const lista = await campanhas.listar(30);
@@ -214,7 +220,7 @@ const chamar = (h, req) => new Promise(ok => {
     assert.equal((await get('/api/admin?resultados=1&dias=30&campanha=pf_0000000000')).c, 400);
     assert.equal((await get('/api/admin?resultados=1&dias=30&campanha=x;drop')).c, 400);
     assert.equal((await get('/api/admin?funil=1&dias=30&campanha=' + falso.CAMPANHA_A)).d.passos[0].valor, 2);
-    assert.equal((await get('/api/admin?campanhas=1&dias=30')).d.campanhas.length, 4);
+    assert.equal((await get('/api/admin?campanhas=1&dias=30')).d.campanhas.length, 5);
     assert.equal((await get('/api/admin?campanha=' + falso.CAMPANHA_A + '&dias=30')).d.campanha.uid, falso.CAMPANHA_A);
     assert.equal((await get('/api/admin?campanha=pf_0000000000&dias=30')).c, 404);
     assert.equal((await chamar(admin, { method: 'GET', url: '/api/admin?campanhas=1', headers: {} })).c, 401, 'sem login não lista');
@@ -257,6 +263,29 @@ const chamar = (h, req) => new Promise(ok => {
     assert.equal((await campanhas.operar({ acao: 'restaurar', uid: falso.CAMPANHA_A })).corpo.campanha.arquivada, false);
     assert.equal((await campanhas.operar({ acao: 'renomear', uid: 'pf_nao_existe', nome: 'x' })).status, 400);
   } finally { Object.assign(gaMod, originais); }
+
+  // Cache do GA4: a mesma consulta não vai ao Google de novo; período fechado vale 24 h, com hoje 15 min; erro não fica guardado.
+  {
+    const fetchOriginal = global.fetch, NOMES = ['GOOGLE_SA_EMAIL', 'GOOGLE_SA_KEY', 'GA4_PROPERTY_ID'], envOriginal = NOMES.map(n => process.env[n]);
+    const chave = require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+    Object.assign(process.env, { GOOGLE_SA_EMAIL: 'teste@exemplo.iam', GOOGLE_SA_KEY: chave, GA4_PROPERTY_ID: '1' });
+    let idas = 0, falhar = false;
+    global.fetch = async url => (String(url).includes('oauth2') ? { ok: true, json: async () => ({ access_token: 't' }) }
+      : (idas++, falhar ? { ok: false, status: 503, text: async () => 'fora' } : { ok: true, json: async () => ({ rows: [{ n: idas }] }) }));
+    try {
+      const fechado = { dateRanges: [{ startDate: '2026-01-01', endDate: '2026-01-31' }], metrics: [{ name: 'sessions' }] };
+      assert.deepEqual(await gaMod.relatorio(fechado), { rows: [{ n: 1 }] });
+      assert.deepEqual(await gaMod.relatorio(fechado), { rows: [{ n: 1 }] }, 'segunda vez vem do banco');
+      assert.equal(idas, 1);
+      const comHoje = { ...fechado, dateRanges: [{ startDate: '2026-01-01', endDate: new Date().toISOString().slice(0, 10) }] };
+      await gaMod.relatorio(comHoje);
+      const exp = (await query(`select extract(epoch from expira - now())::int s from cache_ga order by expira`)).rows.map(r => r.s);
+      assert.ok(exp[0] <= 900 && exp[1] > 80000, `validades ${exp}`);
+      falhar = true;
+      await assert.rejects(gaMod.relatorio({ ...fechado, limit: 1 }));
+      assert.equal((await query('select count(*)::int n from cache_ga')).rows[0].n, 2, 'erro não é guardado');
+    } finally { global.fetch = fetchOriginal; NOMES.forEach((n, i) => (envOriginal[i] == null ? delete process.env[n] : (process.env[n] = envOriginal[i]))); }
+  }
 
   // Imagens: só JPG/PNG/WebP de verdade, com login; a devolução é igual ao que foi enviado (sem perda).
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');

@@ -119,10 +119,10 @@ function pagina(campanhas, dias, faltando = []) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
-  if (!autorizado(req)) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="insights", charset="UTF-8"');
-    return res.status(401).send('Acesso restrito.');
-  }
+  // Só quem está logado no admin (a senha Basic não tinha limite de tentativas e podia ser adivinhada em massa).
+  let eu = null;
+  try { eu = await require('./_lib/auth.js').autenticar(req); } catch (e) { console.error('insights auth', e.message); }
+  if (!eu) { res.writeHead(302, { Location: '/admin' }); return res.end(); }
   try {
     const dias = PERIODOS.includes(Number(req.query.dias)) ? Number(req.query.dias) : 30;
     const desde = new Date(Date.now() - dias * 864e5);

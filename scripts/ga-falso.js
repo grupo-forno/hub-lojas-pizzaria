@@ -44,7 +44,9 @@ function dados() {
   compra('o1', 'to1', { sessionSource: 'whatsapp', sessionMedium: 'messaging', sessionCampaignName: 'black_friday_2026', sessionManualAdContent: 'pedeforno' }, SEV, 777);
   for (let i = 0; i < 108; i++) for (const n of ['page_view', 'purchase']) tuigo('d' + i, 'td' + i, {}, SEV, n, { valor: 70 });
   for (let i = 0; i < 12; i++) for (const n of ['page_view', 'purchase']) tuigo('l' + i, 'tl' + i, {}, HUGO, n, { valor: 60 });
-  return e;
+  // Dimensão `date` (AAAAMMDD): cada sessão num dos últimos 6 dias, fixa pela sessão. O falso não filtra por dateRanges.
+  const diaGA = n => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(/-/g, '');
+  return e.map(r => ({ date: diaGA([...r.sessao].reduce((s, c) => s + c.charCodeAt(0), 0) % 6), ...r }));
 }
 
 // Filtros da Data API (só o que o Resultados usa) avaliados sobre um registro.

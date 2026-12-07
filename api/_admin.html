@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/animacoes.css">
 <style>
+  svg text { font-variant-numeric: tabular-nums; }
   /* Layout copiado do painel do Beacons: menu à esquerda, conteúdo no meio, prévia do celular à direita. */
   :root { color-scheme: light; --campo-h: 44px; --borda: #E6E6E6; --mudo: #6B6B6B; --vinho: #581512; --erro: #B42318; --texto: #1C1C1C; --ativo: #E9E9E9; --verde: #5EE29A; --preto: #1C1C1C; }
   * { box-sizing: border-box; }
@@ -194,7 +195,7 @@
   @media (max-width: 1280px) { .app.sem-previa { grid-template-columns: 250px minmax(0, 1fr); } }
   @media (max-width: 1000px) { .app.sem-previa { grid-template-columns: 1fr; } }
   /* Resultados — cores das séries da paleta validada (azul = visitas, laranja = cliques) */
-  .res { --s1: #2a78d6; --s2: #eb6834; --grade: #e1e0d9; --eixo: #898781; --tinta2: #52514e; }
+  .res { --s1: #2a78d6; --s2: #eb6834; --s3: #1baa7a; --grade: #e1e0d9; --eixo: #898781; --tinta2: #52514e; }
   .cab-res { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 18px; }
   .cab-res h1 { margin: 0; }
   .filtros { display: inline-flex; gap: 4px; background: #F1F1F1; border-radius: 10px; padding: 4px; }
@@ -219,10 +220,24 @@
   .funil { display: grid; gap: 10px; }
   .passo { display: grid; grid-template-columns: 210px 1fr 150px; gap: 12px; align-items: center; font-size: .9rem; }
   .passo .trilho-barra { background: #F4F4F4; border-radius: 4px; }
-  .passo .barra { height: 24px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .passo .barra-funil { height: 24px; border-radius: 0 4px 4px 0; min-width: 2px; }
   .passo .valor { font-variant-numeric: tabular-nums; font-weight: 600; }
   .passo small { display: block; color: var(--mudo); font-size: .75rem; font-weight: 400; }
   @media (max-width: 760px) { .passo { grid-template-columns: 1fr; gap: 4px; } }
+  .legenda i.ponto-barra { width: 10px; height: 10px; }
+  .periodo-info { margin: -6px 0 14px; color: var(--mudo); font-size: .9rem; }
+  .sub-tiles { margin: 4px 0 8px; font-size: .95rem; color: var(--tinta2); }
+  .seletor-periodo { display: grid; justify-items: end; gap: 8px; }
+  .datas-periodo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .datas-periodo:not([hidden]) { display: flex; }
+  .datas-periodo[hidden] { display: none; }
+  .datas-periodo label { display: flex; gap: 6px; align-items: center; font-size: .9rem; }
+  .datas-periodo input { width: auto; }
+  th button.ordenar { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+  .sub-linha { display: block; color: var(--mudo); font-weight: 400; font-size: .78rem; }
+  .check-linha { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: .9rem; }
+  .check-linha input { width: auto; }
+  @media (max-width: 760px) { .seletor-periodo { justify-items: start; } .filtros { flex-wrap: wrap; } }
   .tabela { overflow-x: auto; }
   .tabela table { width: 100%; border-collapse: collapse; font-size: .88rem; }
   .tabela th, .tabela td { padding: 8px 10px; border-bottom: 1px solid #EEEEEE; text-align: left; white-space: nowrap; }
@@ -1077,7 +1092,7 @@
       return [el('h3', { className: 'sub-funil', textContent: titulo }), el('p', { className: 'ajuda', textContent: ajuda }),
         el('div', { className: 'funil' }, passos.map(p => el('div', { className: 'passo' },
           el('span', { textContent: p.nome }),
-          el('div', { className: 'trilho-barra' }, p.valor != null ? el('div', { className: 'barra', style: `width:${(p.valor / topo) * 100}%;background:${tons[f.passos.indexOf(p)]}` }) : null),
+          el('div', { className: 'trilho-barra' }, p.valor != null ? el('div', { className: 'barra-funil', style: `width:${(p.valor / topo) * 100}%;background:${tons[f.passos.indexOf(p)]}` }) : null),
           el('span', { className: 'valor' }, txt(p), el('small', { textContent: p.conversao?.valor != null ? `${(p.conversao.valor * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da etapa anterior` : p.conversao?.estado ? 'Conversão indisponível' : '' })))))];
     };
     const filtroHub = f.filtrosHub.unidade || f.filtrosHub.botao ? ' "Entrou no hub" não tem unidade nem botão: é sempre o total de quem entrou.' : '';
@@ -1091,64 +1106,98 @@
     ];
   }
 
-  // Gráfico de linhas: visitas (azul) e cliques (laranja), um só eixo, dica ao passar o mouse.
-  function grafico(d) {
-    const porDia = Object.fromEntries(d.diario.map(x => [x.dia, x]));
-    const dias = [];
-    for (let i = d.dias - 1; i >= 0; i--) {
-      const k = new Date(Date.now() - i * 864e5).toLocaleDateString('sv-SE', { timeZone: FUSO }); // AAAA-MM-DD no fuso de Teresina
-      dias.push({ dia: k, visitas: porDia[k]?.visitas || 0, cliques: porDia[k]?.cliques || 0 });
-    }
-    const W = 760, H = 250, m = { e: 44, d: 14, t: 14, b: 30 };
-    const maior = Math.max(1, ...dias.map(x => Math.max(x.visitas, x.cliques)));
-    // 4 divisões redondas (1, 2, 2,5 ou 5 × 10ⁿ) que cobrem o maior valor
-    const bruto = maior / 4;
+  // Gráficos em SVG desenhados na largura real da tela (o texto fica sempre em ~11px, sem esticar), com dica ao passar o mouse.
+  const larguraUtil = (fracao = 1) => Math.round(Math.max(280, Math.min(1400, ((document.getElementById('centro')?.clientWidth || 860) - 48) * fracao)));
+  // Divisões redondas (1, 2, 2,5 ou 5 × 10ⁿ) que cobrem o maior valor.
+  function escala(maior, partes = 4) {
+    const bruto = Math.max(1, maior) / partes;
     const pot = 10 ** Math.floor(Math.log10(bruto));
     const passo = [1, 2, 2.5, 5, 10].map(f => f * pot).find(v => v >= bruto && Number.isInteger(v)) || Math.ceil(bruto);
-    const topo = passo * 4;
-    const x = i => m.e + (i * (W - m.e - m.d)) / Math.max(1, dias.length - 1);
+    return { passo, topo: passo * partes };
+  }
+
+  // dias: [{ dia: 'AAAA-MM-DD', ...valores }]; series: [{ chave, nome, cor, tipo: 'linha' | 'barra' | 'tabela', f }].
+  // 'tabela' não é desenhada: só aparece na dica e na tabela de números (ex.: receita, que tem outra escala).
+  function graficoDias(dias, series, rotulo) {
+    const W = larguraUtil(), H = 260, m = { e: 44, d: 14, t: 14, b: 30 };
+    const desenhadas = series.filter(s => s.tipo !== 'tabela');
+    const linhas = desenhadas.filter(s => s.tipo !== 'barra'), barras = desenhadas.filter(s => s.tipo === 'barra');
+    const { passo, topo } = escala(Math.max(0, ...dias.flatMap(p => desenhadas.map(s => p[s.chave] || 0))));
+    const n = dias.length, banda = (W - m.e - m.d) / n;
+    const x = i => m.e + banda * (i + 0.5);
     const y = v => H - m.b - (v / topo) * (H - m.t - m.b);
-    const linha = k => dias.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
-    const grade = [0, 1, 2, 3, 4].map(n => {
-      const v = n * passo;
-      return `<line x1="${m.e}" x2="${W - m.d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grade)" stroke-width="1"/><text x="${m.e - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--eixo)" style="font-variant-numeric:tabular-nums">${v.toLocaleString('pt-BR')}</text>`;
-    }).join('');
-    const marcas = [0, Math.floor((dias.length - 1) / 2), dias.length - 1].map(i => `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === dias.length - 1 ? 'end' : 'middle'}" font-size="11" fill="var(--eixo)">${dataCurta(dias[i].dia)}</text>`).join('');
+    const grade = [0, 1, 2, 3, 4].map(k => `<line x1="${m.e}" x2="${W - m.d}" y1="${y(k * passo)}" y2="${y(k * passo)}" stroke="var(--grade)" stroke-width="1"/><text x="${m.e - 8}" y="${y(k * passo) + 4}" text-anchor="end" font-size="11" fill="var(--eixo)">${(k * passo).toLocaleString('pt-BR')}</text>`).join('');
+    const cada = Math.ceil(n / Math.max(2, Math.floor((W - m.e - m.d) / 90))); // um rótulo de data a cada ~90px
+    const marcas = dias.map((p, i) => (i % cada === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--eixo)">${dataCurta(p.dia)}</text>` : '')).join('');
+    const lb = Math.min(26, banda * 0.7) / Math.max(1, barras.length);
+    const svgBarras = barras.map((s, j) => dias.map((p, i) => {
+      const v = p[s.chave] || 0;
+      return v ? `<rect x="${(x(i) - (lb * barras.length) / 2 + j * lb).toFixed(1)}" y="${y(v).toFixed(1)}" width="${Math.max(1, lb - 1).toFixed(1)}" height="${(H - m.b - y(v)).toFixed(1)}" rx="2" fill="${s.cor}"/>` : '';
+    }).join('')).join('');
+    const svgLinhas = linhas.map(s => `<path d="${dias.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[s.chave] || 0).toFixed(1)}`).join('')}" fill="none" stroke="${s.cor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+      + (n <= 31 ? dias.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[s.chave] || 0).toFixed(1)}" r="${n === 1 ? 4 : 2.5}" fill="${s.cor}"/>`).join('') : '')).join('');
     const caixa = el('div', { className: 'grafico' });
-    caixa.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitas e cliques por dia nos últimos ${d.dias} dias">${grade}${marcas}
-      <path d="${linha('visitas')}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="${linha('cliques')}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <g class="mira" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--eixo)" stroke-width="1" stroke-dasharray="3 3"/>
-        <circle r="4.5" fill="var(--s1)" stroke="#fff" stroke-width="2"/><circle r="4.5" fill="var(--s2)" stroke="#fff" stroke-width="2"/></g>
+    caixa.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${rotulo}">${grade}${marcas}${svgBarras}${svgLinhas}
+      <g class="mira" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--eixo)" stroke-width="1" stroke-dasharray="3 3"/>${linhas.map(s => `<circle r="4.5" fill="${s.cor}" stroke="#fff" stroke-width="2"/>`).join('')}</g>
       <rect x="${m.e}" y="0" width="${W - m.e - m.d}" height="${H}" fill="transparent"/></svg>`;
-    const svgEl = caixa.querySelector('svg');
-    const mira = caixa.querySelector('.mira');
-    const [traco, p1, p2] = mira.children;
+    const svgEl = caixa.querySelector('svg'), mira = caixa.querySelector('.mira');
+    const [traco, ...pontos] = mira.children;
     const dica = el('div', { className: 'dica', hidden: true });
     caixa.append(dica);
     const mostrar = e => {
       const r = svgEl.getBoundingClientRect();
-      const px = ((e.clientX - r.left) * W) / r.width;
-      const i = Math.max(0, Math.min(dias.length - 1, Math.round(((px - m.e) / (W - m.e - m.d)) * (dias.length - 1))));
+      const i = Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - r.left) * W) / r.width - m.e) / banda)));
       const p = dias[i];
       traco.setAttribute('x1', x(i)); traco.setAttribute('x2', x(i));
-      p1.setAttribute('cx', x(i)); p1.setAttribute('cy', y(p.visitas));
-      p2.setAttribute('cx', x(i)); p2.setAttribute('cy', y(p.cliques));
+      linhas.forEach((s, k) => { pontos[k].setAttribute('cx', x(i)); pontos[k].setAttribute('cy', y(p[s.chave] || 0)); });
       mira.setAttribute('visibility', 'visible');
       const data = new Date(`${p.dia}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
-      dica.replaceChildren(el('b', { textContent: data }),
-        el('div', {}, el('i', { style: 'background:var(--s1)' }), `Visitas: ${fmt(p.visitas)}`),
-        el('div', {}, el('i', { style: 'background:var(--s2)' }), `Cliques: ${fmt(p.cliques)}`));
+      dica.replaceChildren(el('b', { textContent: data }), ...series.map(s => el('div', {}, el('i', { style: `background:${s.cor || 'var(--eixo)'}` }), `${s.nome}: ${(s.f || fmt)(p[s.chave] || 0)}`)));
       dica.hidden = false;
-      dica.style.left = `${Math.min(Math.max((x(i) / W) * r.width, 70), r.width - 70)}px`;
+      dica.style.left = `${Math.min(Math.max((x(i) / W) * r.width, 80), r.width - 80)}px`;
     };
     svgEl.addEventListener('pointermove', mostrar);
     svgEl.addEventListener('pointerdown', mostrar);
     svgEl.addEventListener('pointerleave', () => { mira.setAttribute('visibility', 'hidden'); dica.hidden = true; });
-    const legenda = el('div', { className: 'legenda' }, el('span', {}, el('i', { style: 'background:var(--s1)' }), 'Visitas'), el('span', {}, el('i', { style: 'background:var(--s2)' }), 'Cliques'));
+    const legenda = el('div', { className: 'legenda' }, desenhadas.map(s => el('span', {}, el('i', { className: s.tipo === 'barra' ? 'ponto-barra' : '', style: `background:${s.cor}` }), s.nome)));
     const numeros = el('details', { className: 'numeros' }, el('summary', { textContent: 'Ver os números por dia' }),
-      tabela(['Dia', 'Visitas', 'Cliques'], dias.slice().reverse().map(p => [dataCurta(p.dia), fmt(p.visitas), fmt(p.cliques)]), ''));
+      tabela(['Dia', ...series.map(s => s.nome)], dias.slice().reverse().map(p => [dataCurta(p.dia), ...series.map(s => (s.f || fmt)(p[s.chave] || 0))]), ''));
     return [legenda, caixa, numeros];
+  }
+
+  // Resultados: visitas e cliques dos últimos d.dias dias.
+  function grafico(d) {
+    const porDia = Object.fromEntries(d.diario.map(x => [x.dia, x]));
+    const dias = [];
+    for (let i = d.dias - 1; i >= 0; i--) {
+      const k = new Date(Date.now() - i * 864e5).toLocaleDateString('sv-SE', { timeZone: FUSO });
+      dias.push({ dia: k, visitas: porDia[k]?.visitas || 0, cliques: porDia[k]?.cliques || 0 });
+    }
+    return graficoDias(dias, [{ chave: 'visitas', nome: 'Visitas', cor: 'var(--s1)' }, { chave: 'cliques', nome: 'Cliques', cor: 'var(--s2)' }], `Visitas e cliques por dia nos últimos ${d.dias} dias`);
+  }
+
+  // 24 barras: visitas (azul) e cliques em pedido (laranja, por dentro) por hora do dia, no horário de São Paulo.
+  function graficoHoras(horas) {
+    const porHora = Object.fromEntries(horas.map(h => [h.hora, h]));
+    const dados = Array.from({ length: 24 }, (_, h) => ({ h, visitas: porHora[h]?.visitas || 0, pedido: porHora[h]?.cliques_pedido || 0 }));
+    if (!dados.some(d => d.visitas || d.pedido)) return [el('p', { className: 'ajuda', textContent: 'Nenhuma visita no período.' })];
+    const W = larguraUtil(0.5), H = 200, m = { e: 36, d: 8, t: 10, b: 26 };
+    const { passo, topo } = escala(Math.max(...dados.map(d => Math.max(d.visitas, d.pedido))), 3);
+    const banda = (W - m.e - m.d) / 24;
+    const y = v => H - m.b - (v / topo) * (H - m.t - m.b);
+    const grade = [0, 1, 2, 3].map(k => `<line x1="${m.e}" x2="${W - m.d}" y1="${y(k * passo)}" y2="${y(k * passo)}" stroke="var(--grade)" stroke-width="1"/><text x="${m.e - 6}" y="${y(k * passo) + 4}" text-anchor="end" font-size="11" fill="var(--eixo)">${(k * passo).toLocaleString('pt-BR')}</text>`).join('');
+    const barra = (cx, v, larg, cor, dica) => (v ? `<rect x="${(cx - larg / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${larg.toFixed(1)}" height="${(H - m.b - y(v)).toFixed(1)}" rx="1.5" fill="${cor}"><title>${dica}</title></rect>` : '');
+    const corpo = dados.map(d => {
+      const cx = m.e + banda * (d.h + 0.5), dica = `${d.h}h: ${fmt(d.visitas)} visitas, ${fmt(d.pedido)} cliques em pedido`;
+      return barra(cx, d.visitas, banda * 0.74, 'var(--s1)', dica) + barra(cx, d.pedido, banda * 0.36, 'var(--s2)', dica)
+        + (d.h % 3 === 0 ? `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--eixo)">${d.h}h</text>` : '');
+    }).join('');
+    const caixa = el('div', { className: 'grafico' });
+    caixa.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitas e cliques em pedido por hora do dia">${grade}${corpo}</svg>`;
+    const pico = dados.reduce((a, b) => (b.visitas > a.visitas ? b : a));
+    const picoPedido = dados.reduce((a, b) => (b.pedido > a.pedido ? b : a));
+    return [el('div', { className: 'legenda' }, el('span', {}, el('i', { className: 'ponto-barra', style: 'background:var(--s1)' }), 'Visitas'), el('span', {}, el('i', { className: 'ponto-barra', style: 'background:var(--s2)' }), 'Cliques em pedido')),
+      caixa, el('p', { className: 'ajuda', textContent: `Mais visitas às ${pico.h}h${picoPedido.pedido ? `; mais cliques em pedido às ${picoPedido.h}h` : ''}. Bom horário para mandar a próxima mensagem: um pouco antes do pico.` })];
   }
 
   // ---------- Vista: Usuários (só administrador) e Minha conta ----------
@@ -1254,17 +1303,41 @@
   };
   const dataBR = iso => new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO });
 
+  // Período das campanhas, como no Meta: Hoje, Ontem, 7/14/30/90 dias ou datas (um dia só = mesma data nos dois campos).
+  const hojeSP = (atras = 0) => new Date(Date.now() - atras * 864e5).toLocaleDateString('sv-SE', { timeZone: FUSO });
+  const diaBR = k => `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
+  const faixaBR = p => (p.de === p.ate ? diaBR(p.de) : `${diaBR(p.de)} – ${diaBR(p.ate)}`);
+  let perCamp = { tipo: 'dias', dias: 30 }; // ou { tipo: 'hoje' | 'ontem' } ou { tipo: 'datas', de, ate }
+  const consultaPeriodo = () => {
+    const um = k => `de=${k}&ate=${k}`;
+    return perCamp.tipo === 'dias' ? `dias=${perCamp.dias}` : perCamp.tipo === 'hoje' ? um(hojeSP()) : perCamp.tipo === 'ontem' ? um(hojeSP(1)) : `de=${perCamp.de}&ate=${perCamp.ate}`;
+  };
+  function seletorPeriodo() {
+    const opcoes = [['Hoje', { tipo: 'hoje' }], ['Ontem', { tipo: 'ontem' }], ...[7, 14, 30, 90].map(n => [`${n} dias`, { tipo: 'dias', dias: n }])];
+    const ativo = o => perCamp.tipo === o.tipo && perCamp.dias === o.dias;
+    const de = el('input', { type: 'date', max: hojeSP(), value: perCamp.de || hojeSP(7), ariaLabel: 'De' }), ate = el('input', { type: 'date', max: hojeSP(), value: perCamp.ate || hojeSP(), ariaLabel: 'Até' });
+    const aviso = el('span', { className: 'msg erro', hidden: true });
+    const aplicar = (a, b) => {
+      if (!a || !b || a > b) { aviso.textContent = 'A data inicial não pode ser depois da final.'; aviso.hidden = false; return; }
+      perCamp = { tipo: 'datas', de: a, ate: b }; desenhar();
+    };
+    de.onchange = () => { if (ate.value < de.value) ate.value = de.value; };
+    const grupo = el('div', { className: 'filtros', role: 'group', ariaLabel: 'Período' },
+      opcoes.map(([t, o]) => el('button', { type: 'button', textContent: t, ariaPressed: String(ativo(o)), onclick: () => { perCamp = o; desenhar(); } })),
+      el('button', { type: 'button', textContent: perCamp.tipo === 'datas' ? faixaBR(perCamp) : 'Personalizado', ariaPressed: String(perCamp.tipo === 'datas'), onclick: () => { datas.hidden = !datas.hidden; } }));
+    const datas = el('div', { className: 'datas-periodo', hidden: perCamp.tipo !== 'datas' },
+      el('label', {}, 'De ', de), el('label', {}, 'até ', ate),
+      el('button', { type: 'button', className: 'primario', textContent: 'Aplicar', onclick: () => aplicar(de.value, ate.value) }),
+      el('button', { type: 'button', className: 'secundario', textContent: 'Só o dia inicial', onclick: () => aplicar(de.value, de.value) }), aviso);
+    return el('div', { className: 'seletor-periodo' }, grupo, datas);
+  }
   function vistaCampanhas() {
     const corpo = el('div', {}, el('p', { className: 'ajuda', textContent: 'Carregando…' }));
-    const filtros = el('div', { className: 'filtros', role: 'group', ariaLabel: 'Período' }, [7, 30, 90].map(d =>
-      el('button', { type: 'button', textContent: `${d} dias`, ariaPressed: String(periodo === d), onclick: () => { periodo = d; desenhar(); } })));
     const falhou = () => corpo.replaceChildren(el('p', { className: 'ajuda', textContent: 'Não foi possível carregar as campanhas agora.' }));
-    if (campanhaAberta) {
-      fetch(`/api/admin?campanha=${campanhaAberta}&dias=${periodo}`).then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then(d => corpo.replaceChildren(...detalheCampanha(d))).catch(falhou);
-    } else {
-      fetch(`/api/admin?campanhas=1&dias=${periodo}`).then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then(d => corpo.replaceChildren(...listaCampanhas(d.campanhas))).catch(falhou);
-    }
-    return [el('div', { className: 'res' }, el('div', { className: 'cab-res' }, el('h1', { textContent: 'Campanhas' }), filtros), corpo)];
+    const pedir = q => fetch(`/api/admin?${q}&${consultaPeriodo()}`).then(r => (r.ok ? r.json() : Promise.reject(new Error())));
+    if (campanhaAberta) pedir(`campanha=${campanhaAberta}`).then(d => corpo.replaceChildren(...detalheCampanha(d))).catch(falhou);
+    else pedir('campanhas=1').then(d => corpo.replaceChildren(...listaCampanhas(d))).catch(falhou);
+    return [el('div', { className: 'res' }, el('div', { className: 'cab-res' }, el('h1', { textContent: 'Campanhas' }), seletorPeriodo()), corpo)];
   }
 
   function formCampanha() {
@@ -1300,24 +1373,78 @@
       campo('Nome interno', nome), campo('Origem', origem, outraO), campo('Meio', meio), campo('Campanha', camp), campo('Conteúdo', conteudo), campo('Termo', termo), msg, salvar, resultado);
   }
 
-  function listaCampanhas(lista) {
-    const celula = (x, f) => txt(x, f);
-    const linha = c => el('tr', { className: c.arquivada ? 'arquivada' : '' },
-      el('th', { scope: 'row' }, el('button', { type: 'button', className: 'link-btn', textContent: c.nome, onclick: () => { campanhaAberta = c.uid; desenhar(); } }), c.arquivada ? el('small', { textContent: ' arquivada' }) : null),
-      el('td', { textContent: [c.origem, c.meio, c.campanha].filter(Boolean).join(' / ') }), el('td', { textContent: dataBR(c.criado) }),
-      el('td', { className: 'num', textContent: fmt(c.visitas) }), el('td', { className: 'num', textContent: fmt(c.cliques_pedido) }),
-      el('td', { className: 'num', textContent: celula(c.pedidos) }), el('td', { className: 'num', textContent: celula(c.receita, brl) }),
-      el('td', { className: 'acoes-td' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link'), c.curto ? botaoCopiar(c.link, 'Copiar completo') : null));
+  // Peças comuns da lista e do detalhe.
+  const valorDe = x => (x && x.valor != null ? x.valor : null);
+  // Razão entre duas medidas do GA (ou números): só quando as duas existem; senão mostra o estado de quem faltou.
+  const razao = (a, b, f) => {
+    const va = typeof a === 'number' ? a : valorDe(a), vb = typeof b === 'number' ? b : valorDe(b);
+    if (va == null) return { texto: txt(a), estado: true };
+    if (vb == null) return { texto: txt(b), estado: true };
+    return { texto: vb ? f(va / vb) : '–' };
+  };
+  const pctN = v => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+  const tileC = (rot, valor, { extra = null, dica = '', estado = false } = {}) => el('div', { className: 'tile', title: dica },
+    el('span', { className: 'rot', textContent: rot }), el('strong', { textContent: valor, className: estado ? 'estado' : '' }), extra);
+  const tileGA = (rot, x, f = fmt, dica = 'Google Analytics: só sessões da Tuigo com o utm_id da campanha') => tileC(rot, txt(x, f), { dica: x?.motivo || dica, estado: valorDe(x) == null, extra: el('span', { className: 'var', textContent: 'Google Analytics' }) });
+  const tileRazao = (rot, r, dica) => tileC(rot, r.texto, { dica, estado: r.estado, extra: el('span', { className: 'var', textContent: 'Google Analytics' }) });
+  function variacao(agora, antes) {
+    if (!antes) return el('span', { className: 'var', textContent: agora ? 'sem dados no período anterior' : 'igual ao período anterior' });
+    const p = ((agora - antes) / antes) * 100;
+    if (!Math.round(p)) return el('span', { className: 'var', textContent: '= período anterior' });
+    return el('span', { className: 'var ' + (p > 0 ? 'sobe' : 'desce'), title: `Período anterior: ${fmt(antes)}`, textContent: `${p > 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% (antes: ${fmt(antes)})` });
+  }
+
+  // ---------- Lista ----------
+  let ordemCamp = { col: 'visitas', desc: true }, verArquivadas = false;
+  function listaCampanhas(d) {
+    const todas = d.campanhas, ativas = todas.filter(c => !c.arquivada);
+    const visiveis = verArquivadas ? todas : ativas;
+    const soma = campo => visiveis.reduce((s, c) => s + (c[campo] || 0), 0);
+    // Soma de uma medida do GA: se alguma campanha não tem o número, o total também não tem.
+    const somaGA = campo => visiveis.find(c => valorDe(c[campo]) == null)?.[campo] || { valor: visiveis.reduce((s, c) => s + c[campo].valor, 0) };
+    const vis = soma('visitas'), cp = soma('cliques_pedido'), ped = somaGA('pedidos'), rec = somaGA('receita'), che = somaGA('chegadas');
+    const cols = [
+      ['Campanha', c => c.nome.toLowerCase(), c => el('th', { scope: 'row' }, el('button', { type: 'button', className: 'link-btn', textContent: c.nome, onclick: () => { campanhaAberta = c.uid; desenhar(); } }), c.arquivada ? el('small', { textContent: ' arquivada' }) : null, el('small', { className: 'sub-linha', textContent: [c.origem, c.meio, c.campanha].filter(Boolean).join(' / ') }))],
+      ['Visitas', c => c.visitas, c => fmt(c.visitas)],
+      ['Cliques em pedido', c => c.cliques_pedido, c => fmt(c.cliques_pedido)],
+      ['Taxa de pedido', c => (c.visitas ? c.cliques_pedido / c.visitas : -1), c => pct(c.cliques_pedido, c.visitas)],
+      ['Chegadas à loja', c => valorDe(c.chegadas) ?? -1, c => txt(c.chegadas)],
+      ['Pedidos', c => valorDe(c.pedidos) ?? -1, c => txt(c.pedidos)],
+      ['Receita', c => valorDe(c.receita) ?? -1, c => txt(c.receita, brl)],
+      ['Ticket médio', c => (valorDe(c.pedidos) ? c.receita.valor / c.pedidos.valor : -1), c => razao(c.receita, c.pedidos, brl).texto],
+    ];
+    const chaves = ['nome', 'visitas', 'cliques_pedido', 'taxa', 'chegadas', 'pedidos', 'receita', 'ticket'];
+    const caixa = el('div', { className: 'tabela' });
+    const pintar = () => {
+      const i = chaves.indexOf(ordemCamp.col), chave = cols[i][1];
+      const linhas = visiveis.slice().sort((a, b) => { const x = chave(a), y = chave(b); return (x < y ? -1 : x > y ? 1 : 0) * (ordemCamp.desc ? -1 : 1); });
+      caixa.replaceChildren(el('table', {},
+        el('thead', {}, el('tr', {}, cols.map(([t], k) => el('th', { scope: 'col', className: k ? 'num' : '', ariaSort: k === i ? (ordemCamp.desc ? 'descending' : 'ascending') : 'none' },
+          el('button', { type: 'button', className: 'ordenar', textContent: t + (k === i ? (ordemCamp.desc ? ' ↓' : ' ↑') : ''), onclick: () => { ordemCamp = { col: chaves[k], desc: k === i ? !ordemCamp.desc : k > 0 }; pintar(); } }))),
+          el('th', { scope: 'col', textContent: 'Link' }))),
+        el('tbody', {}, linhas.map(c => el('tr', { className: c.arquivada ? 'arquivada' : '' }, cols.map(([, , cel], k) => (k ? el('td', { className: 'num', textContent: cel(c) }) : cel(c))),
+          el('td', { className: 'acoes-td' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link')))))));
+    };
+    pintar();
+    const arquivadas = todas.length - ativas.length;
     return [
+      el('p', { className: 'periodo-info', textContent: `Período: ${faixaBR(d.periodo)}` }),
       formCampanha(),
-      secao('Campanhas cadastradas', 'Visitas e cliques vêm da página (contagens). Pedidos e receita vêm do Google Analytics e só de sessões que chegaram com o utm_id da campanha: compra direta, sem campanha ou de campanha de fora do hub não entra. Registros antigos (sem utm_id) só entram em visitas e cliques quando origem, meio e campanha são exatamente os da campanha.',
-        lista.length ? el('div', { className: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ['Campanha', 'Origem / meio / campanha', 'Criada em', 'Visitas', 'Cliques em pedido', 'Pedidos atribuídos', 'Receita', 'Link'].map((t, i) => el('th', { textContent: t, scope: 'col', className: i > 2 && i < 7 ? 'num' : '' })))), el('tbody', {}, lista.map(linha))))
-          : el('p', { className: 'ajuda', textContent: 'Nenhuma campanha ainda. Crie a primeira acima.' })),
+      el('div', { className: 'tiles' },
+        tileC('Visitas', fmt(vis), { dica: 'Aberturas da página por links de campanha' }),
+        tileC('Cliques em pedido', fmt(cp)),
+        tileC('Taxa de pedido', pct(cp, vis), { dica: 'Cliques em pedido ÷ visitas' }),
+        tileGA('Chegadas à loja', che), tileGA('Pedidos', ped), tileGA('Receita', rec, brl), tileRazao('Ticket médio', razao(rec, ped, brl), 'Receita ÷ pedidos')),
+      secao('Campanhas', 'Clique no título de uma coluna para ordenar, e no nome para ver a análise completa. Visitas e cliques vêm da página; chegadas, pedidos e receita vêm do Google Analytics e só contam sessões com o utm_id da campanha.',
+        visiveis.length ? caixa : el('p', { className: 'ajuda', textContent: 'Nenhuma campanha ainda. Crie a primeira acima.' }),
+        arquivadas ? el('label', { className: 'check-linha' }, el('input', { type: 'checkbox', checked: verArquivadas, onchange: e => { verArquivadas = e.target.checked; desenhar(); } }), ` Mostrar ${arquivadas} arquivada${arquivadas > 1 ? 's' : ''}`) : null),
     ];
   }
 
+  // ---------- Detalhe ----------
+  const proxDia = k => new Date(Date.parse(`${k}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
   function detalheCampanha(d) {
-    const c = d.campanha, h = d.hub;
+    const c = d.campanha, h = d.hub, a = d.hubAnterior, v = d.vendas;
     const renomear = el('button', { type: 'button', className: 'secundario', textContent: 'Renomear', onclick: async () => {
       const nome = prompt('Novo nome interno da campanha (os links não mudam):', c.nome);
       if (nome == null) return;
@@ -1328,22 +1455,68 @@
       try { await campanhasApi({ acao: c.arquivada ? 'restaurar' : 'arquivar', uid: c.uid }); desenhar(); } catch (e) { alert(e.message); }
     } });
     const voltar = el('button', { type: 'button', className: 'voltar', textContent: '← Todas as campanhas', onclick: () => { campanhaAberta = null; desenhar(); } });
-    const tile = (rot, valor, dica = '', medido = null) => el('div', { className: 'tile', title: medido?.motivo || dica }, el('span', { className: 'rot', textContent: rot }), el('strong', { textContent: valor, className: medido && medido.valor == null ? 'estado' : '' }));
+    const umDia = d.periodo.de === d.periodo.ate;
+
+    // Dia a dia: todos os dias do período, inclusive os sem movimento.
+    const porDia = Object.fromEntries(d.diario.map(x => [x.dia, x]));
+    const dias = [];
+    for (let k = d.periodo.de; k <= d.periodo.ate; k = proxDia(k)) {
+      const ga = d.vendasDia?.[k];
+      dias.push({ dia: k, visitas: porDia[k]?.visitas || 0, cliques_pedido: porDia[k]?.cliques_pedido || 0, pedidos: ga?.compras || 0, receita: ga?.receita || 0 });
+    }
+    const series = [{ chave: 'visitas', nome: 'Visitas', cor: 'var(--s1)' }, { chave: 'cliques_pedido', nome: 'Cliques em pedido', cor: 'var(--s2)' }];
+    if (d.vendasDia) series.push({ chave: 'pedidos', nome: 'Pedidos (GA)', cor: 'var(--s3)', tipo: 'barra' }, { chave: 'receita', nome: 'Receita (GA)', tipo: 'tabela', f: brl });
+
+    const totalCliques = d.botoes.reduce((s, b) => s + b.cliques, 0);
+    const erros = Object.entries(d.erros || {});
     return [
       el('div', { className: 'painel' }, voltar, el('h2', { textContent: `${c.nome}${c.arquivada ? ' (arquivada)' : ''}` }),
         el('p', { className: 'ajuda', textContent: `${[c.origem, c.meio, c.campanha].filter(Boolean).join(' / ')} · utm_id ${c.uid} · criada em ${dataBR(c.criado)}` }),
         el('input', { type: 'text', readOnly: true, value: c.curto || c.link, ariaLabel: 'Link da campanha' }), el('div', { className: 'acoes-linha' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link'), c.curto ? botaoCopiar(c.link, 'Copiar completo') : null, renomear, arquivar)),
-      el('div', { className: 'tiles', style: 'margin-top:16px' },
-        tile('Visitas', fmt(h.visitas), 'Cada abertura da página conta uma visita'), tile('Cliques', fmt(h.cliques)), tile('Cliques em pedido', fmt(h.cliques_pedido)),
-        tile('Pedidos atribuídos', txt(d.vendas.pedidos), 'Só sessões da Tuigo com o utm_id desta campanha', d.vendas.pedidos),
-        tile('Receita', txt(d.vendas.receita, brl), 'Só sessões da Tuigo com o utm_id desta campanha', d.vendas.receita),
-        tile('Compradores', txt(d.vendas.compradores), 'Só sessões da Tuigo com o utm_id desta campanha', d.vendas.compradores)),
+      el('p', { className: 'periodo-info', textContent: `${faixaBR(d.periodo)} · comparado com ${faixaBR(d.anterior)}` }),
+      el('h3', { className: 'sub-tiles', textContent: 'Na página do hub' }),
+      el('div', { className: 'tiles' },
+        tileC('Visitas', fmt(h.visitas), { extra: variacao(h.visitas, a.visitas), dica: 'Cada abertura da página conta uma visita' }),
+        tileC('Cliques', fmt(h.cliques), { extra: variacao(h.cliques, a.cliques) }),
+        tileC('Cliques em pedido', fmt(h.cliques_pedido), { extra: variacao(h.cliques_pedido, a.cliques_pedido) }),
+        tileC('Taxa de pedido', pct(h.cliques_pedido, h.visitas), { dica: 'Cliques em pedido ÷ visitas', extra: el('span', { className: 'var', textContent: `antes: ${pct(a.cliques_pedido, a.visitas)}` }) })),
+      el('h3', { className: 'sub-tiles', textContent: 'Na loja (Tuigo)' }),
+      el('div', { className: 'tiles' },
+        tileGA('Chegadas à loja', v.chegadas), tileGA('Pedidos', v.pedidos), tileGA('Receita', v.receita, brl),
+        tileRazao('Ticket médio', razao(v.receita, v.pedidos, brl), 'Receita ÷ pedidos'),
+        tileRazao('Conversão na loja', razao(v.pedidos, v.chegadas, pctN), 'Pedidos ÷ chegadas à loja')),
       h.antigos ? el('p', { className: 'ajuda', textContent: `Inclui ${fmt(h.antigos)} registros antigos (sem utm_id) cujos origem, meio e campanha são exatamente os desta campanha. Vendas nunca usam essa correspondência.` }) : null,
-      secao('Cliques por botão', 'Cliques no período vindos desta campanha. Venda por botão só aparece com evidência (o id do botão em utm_term); se a campanha define o próprio termo, as vendas ficam só no total acima.',
-        tabela(['Botão', 'Unidade', 'Cliques', 'Pedidos', 'Receita'], d.botoes.map(b => [b.nome, b.unidade_nome || '–', fmt(b.cliques), b.removido ? '–' : txt(b.pedidos), b.removido ? '–' : txt(b.receita, brl)]), 'Nenhum botão.')),
-      secao('Cliques por unidade', '', tabela(['Unidade', 'Cliques'], d.unidades.map(u => [u.nome, fmt(u.cliques)]), 'Nenhum clique em unidade no período.')),
-      secao('Etapas disponíveis da jornada', 'Cada etapa no seu escopo, só de sessões com o utm_id desta campanha.', ...(d.jornada ? desenharFunil(d.jornada) : [el('p', { className: 'ajuda', textContent: ESTADO.indisponivel })])),
+      umDia ? null : secao('Dia a dia', 'Passe o mouse no gráfico para ver cada dia.', ...graficoDias(dias, series, 'Campanha por dia')),
+      secao('Funil da campanha', 'Do link até a compra. Na página são contagens (visitas e cliques); na loja são pessoas, pelo Google Analytics. A porcentagem é sobre a etapa anterior.', ...funilCampanha(d)),
+      el('div', { className: 'duas-col' },
+        secao('Horário', umDia ? 'Hora do dia, horário de São Paulo.' : 'Soma de todos os dias do período, horário de São Paulo.', ...graficoHoras(d.horas)),
+        secao('Aparelhos', '', tabela(['Aparelho', 'Visitas', '%'], d.aparelhos.map(x => [APARELHO[x.dispositivo] || x.dispositivo, fmt(x.visitas), pct(x.visitas, h.visitas)]), 'Nenhuma visita no período.'))),
+      secao('Unidades', 'Cliques nos botões da unidade (página) e o que aconteceu na loja dela (Google Analytics).',
+        tabela(['Unidade', 'Cliques', 'Chegadas à loja', 'Pedidos', 'Receita', 'Conversão'],
+          d.unidades.map(u => [u.nome, fmt(u.cliques), txt(u.chegadas), txt(u.pedidos), txt(u.receita, brl), razao(u.pedidos, u.chegadas, pctN).texto]), 'Nenhum clique em unidade no período.')),
+      secao('Botões', 'Venda por botão só aparece com evidência (o id do botão em utm_term); se a campanha define o próprio termo, as vendas ficam só no total.',
+        tabela(['Botão', 'Tipo', 'Unidade', 'Cliques', '% dos cliques', 'Pedidos', 'Receita'],
+          d.botoes.map(b => [b.nome, TIPO_BOTAO[b.button_type] || '–', b.unidade_nome || '–', fmt(b.cliques), pct(b.cliques, totalCliques), b.removido || b.pedidos.motivo ? '–' : txt(b.pedidos), b.removido || b.receita.motivo ? '–' : txt(b.receita, brl)]), 'Nenhum clique em botão no período.')),
+      erros.length ? el('details', { className: 'numeros' }, el('summary', { textContent: 'Detalhes técnicos (consultas ao Google Analytics que falharam)' }),
+        el('ul', {}, erros.map(([k, m]) => el('li', { textContent: `${k}: ${m}` })))) : null,
     ].filter(Boolean);
+  }
+
+  // Funil: na página (contagens do banco) e na loja (pessoas, GA). Cada grupo tem a sua escala.
+  function funilCampanha(d) {
+    const tons = ['#86b6ef', '#3987e5', '#256abf', '#184f95', '#143f78'];
+    const grupo = (titulo, passos) => {
+      const topo = Math.max(1, ...passos.map(p => valorDe(p) || 0));
+      return [el('h3', { className: 'sub-funil', textContent: titulo }), el('div', { className: 'funil' }, passos.map((p, i) => el('div', { className: 'passo' },
+        el('span', { textContent: p.nome }),
+        el('div', { className: 'trilho-barra' }, valorDe(p) ? el('div', { className: 'barra-funil', style: `width:${(p.valor / topo) * 100}%;background:${tons[i % tons.length]}` }) : null),
+        el('span', { className: 'valor' }, txt(p), el('small', { textContent: i && p.conversao ? (valorDe(p.conversao) != null ? `${pctN(p.conversao.valor)} da etapa anterior` : 'Conversão indisponível') : '' })))))];
+    };
+    const h = d.hub;
+    const hub = [{ nome: 'Visitas na página', valor: h.visitas }, { nome: 'Clicaram em pedido', valor: h.cliques_pedido, conversao: h.visitas ? { valor: h.cliques_pedido / h.visitas } : null }];
+    const loja = d.jornada?.passos?.filter(p => p.escopo === 'tuigo') || [];
+    return [...grupo('Na página', hub),
+      ...(loja.length ? grupo('Na loja (pessoas)', loja) : [el('p', { className: 'ajuda', textContent: `Etapas na loja: ${ESTADO.indisponivel}.` })])];
   }
 
   // ---------- Vista: Histórico ----------

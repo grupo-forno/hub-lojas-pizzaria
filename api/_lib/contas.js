@@ -3,7 +3,8 @@ const { query } = require('./db.js');
 const { novoToken, resumo } = require('./senha.js');
 const { enviar, enderecoDoSite } = require('./email.js');
 
-const ipDe = req => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
+// Na Vercel o x-forwarded-for é escrito pela plataforma (não dá para forjar); fora dela (teste local) vale o endereço da conexão.
+const ipDe = req => String((process.env.VERCEL && req.headers['x-vercel-forwarded-for']) || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
 
 // Limite contra tentativa em massa: `chave` já teve `max` registros nos últimos `minutos`?
 async function atingiuLimite(chave, max, minutos) {

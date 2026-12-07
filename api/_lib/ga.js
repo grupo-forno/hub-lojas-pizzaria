@@ -39,8 +39,24 @@ async function chamar(versao, metodo, corpo) {
   return r.json();
 }
 
-const relatorio = corpo => chamar('v1beta', 'runReport', corpo);
+// Guarda cada resposta no banco: período que termina até anteontem (dados já fechados no GA4) por 24 h; com ontem ou hoje, 15 min.
+// Se o banco falhar, segue direto para o GA4. Erros nunca são guardados.
+const FECHADO_ATE = () => new Date(Date.now() - 2 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const validade = corpo => ((corpo.dateRanges || []).every(r => /^\d{4}-\d{2}-\d{2}$/.test(r.endDate) && r.endDate <= FECHADO_ATE()) ? '24 hours' : '15 minutes');
+async function comCache(versao, metodo, corpo) {
+  const { query } = require('./db.js'); // aqui dentro: quem só usa o GA4 não precisa do banco
+  const chave = crypto.createHash('sha256').update(`${env.GA4_PROPERTY_ID}|${metodo}|${JSON.stringify(corpo)}`).digest('hex');
+  const salvo = await query('select valor from cache_ga where chave = $1 and expira > now()', [chave]).catch(() => null);
+  if (salvo?.rowCount) return salvo.rows[0].valor;
+  const valor = await chamar(versao, metodo, corpo);
+  await query(`with velhos as (delete from cache_ga where expira < now())
+    insert into cache_ga values ($1, $2, now() + $3::interval) on conflict (chave) do update set valor = excluded.valor, expira = excluded.expira`,
+  [chave, valor, validade(corpo)]).catch(e => console.error('cache_ga', e.message));
+  return valor;
+}
+
+const relatorio = corpo => comCache('v1beta', 'runReport', corpo);
 // Funil por sequência de eventos do mesmo usuário (API alfa do GA4: o formato pode mudar).
-const funil = corpo => chamar('v1alpha', 'runFunnelReport', corpo);
+const funil = corpo => comCache('v1alpha', 'runFunnelReport', corpo);
 
 module.exports = { configurado, relatorio, funil };

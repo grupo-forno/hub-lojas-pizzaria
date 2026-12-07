@@ -1,9 +1,80 @@
 {
-  "rewrites": [
-    { "source": "/insights", "destination": "/api/insights" },
-    { "source": "/admin", "destination": "/api/admin" },
-    { "source": "/l/:codigo", "destination": "/api/l?codigo=:codigo" }
+  "regions": [
+    "iad1"
   ],
-  "redirects": [{ "source": "/comunidade", "destination": "https://www.instagram.com/channel/PMLvxmz7lSgijeV5/", "permanent": false }],
-  "functions": { "api/admin.js": { "includeFiles": "api/_{admin,login}.html" } }
+  "rewrites": [
+    {
+      "source": "/insights",
+      "destination": "/api/insights"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/l/:codigo",
+      "destination": "/api/l?codigo=:codigo"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/comunidade",
+      "destination": "https://www.instagram.com/channel/PMLvxmz7lSgijeV5/",
+      "permanent": false
+    }
+  ],
+  "functions": {
+    "api/admin.js": {
+      "includeFiles": "api/_{admin,login}.html"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-IrkhoBjgbQ6NrZR8sjzh9k8BKzHS77nlDtEfpor/Mbc=' 'sha256-4No89e9Ts50tvAKmEVP489RCycqHNne3r28X/JsAZ0E=' https://www.googletagmanager.com; style-src 'self' 'sha256-KTzlc5O3XOGYTcj8Jh0iosFqpGsl/XOkIq+pd5exb6o=' 'sha256-zZc4KIUK/ObfTDovT/FCcgDD5seiSV/wWztTu35kqaY=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://apps-n8n.2csesu.easypanel.host https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'self'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-IrkhoBjgbQ6NrZR8sjzh9k8BKzHS77nlDtEfpor/Mbc=' 'sha256-4No89e9Ts50tvAKmEVP489RCycqHNne3r28X/JsAZ0E=' https://www.googletagmanager.com; style-src 'self' 'sha256-KTzlc5O3XOGYTcj8Jh0iosFqpGsl/XOkIq+pd5exb6o=' 'sha256-zZc4KIUK/ObfTDovT/FCcgDD5seiSV/wWztTu35kqaY=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://apps-n8n.2csesu.easypanel.host https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'self'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests"
+        }
+      ]
+    }
+  ]
 }
