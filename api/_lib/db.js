@@ -102,6 +102,19 @@ do $$ begin
     insert into migracoes (nome) values ('campanha_por_nome');
   end if;
 end $$;
+-- Tipo: 'campanha' (ação com começo e fim) ou 'fixo' (bio, perfil, QR code). Descrição livre.
+-- Variações: a mesma campanha para públicos diferentes muda só o utm_content (público), por isso ele entra na unicidade.
+alter table campanhas add column if not exists tipo text not null default 'campanha' check (tipo in ('campanha', 'fixo'));
+alter table campanhas add column if not exists descricao text;
+alter table campanhas add column if not exists grupo text; -- livre e editável: junta links na lista (ex.: "Black Friday"); não muda o link
+alter table campanhas drop constraint if exists campanhas_origem_meio_campanha_key;
+create unique index if not exists campanhas_utms on campanhas (origem, meio, campanha, coalesce(conteudo, ''));
+do $$ begin
+  if not exists (select 1 from migracoes where nome = 'links_fixos') then
+    update campanhas set tipo = 'fixo' where campanha = ''; -- os salvos em "Criar links" sem nome de campanha eram links de bio/perfil
+    insert into migracoes (nome) values ('links_fixos');
+  end if;
+end $$;
 -- Respostas do Google Analytics guardadas por um tempo (cota da API e velocidade). Só o resumo da consulta vira chave.
 create table if not exists cache_ga (chave text primary key, valor jsonb not null, expira timestamptz not null);
 `;

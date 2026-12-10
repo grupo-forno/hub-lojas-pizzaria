@@ -32,7 +32,38 @@
   .marca img { width: 36px; height: 36px; border-radius: 50%; display: block; }
   .item { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 8px; font-size: 1rem; }
   .item:hover { background: #F4F4F4; }
-  .sub { padding-left: 40px; font-size: .95rem; }
+  .sub { padding-left: 28px; font-size: .95rem; }
+  .sub svg { width: 18px; height: 18px; color: var(--mudo); }
+  .menu-itens { display: flex; flex-direction: column; gap: 2px; }
+  .nome-marca { white-space: nowrap; }
+  /* Abinha na borda direita do menu, no meio da altura: puxa para recolher ou abrir */
+  .recolher { position: fixed; top: 50%; left: 289px; transform: translateY(-50%); z-index: 20; width: 22px; height: 56px; padding: 0; display: grid; place-items: center; border: 1px solid var(--borda); border-left: 0; border-radius: 0 10px 10px 0; background: #fff; color: var(--mudo); box-shadow: 2px 0 6px rgba(0,0,0,.06); transition: left .2s ease, width .15s ease; }
+  .recolher:hover { color: var(--texto); width: 26px; background: #FAFAF8; }
+  .recolher svg { width: 16px; height: 16px; }
+  @media (max-width: 1280px) { .recolher { left: 249px; } }
+  .recolhido .recolher { left: 75px; }
+  .eu .acoes-eu button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .eu .acoes-eu svg { width: 16px; height: 16px; }
+  .app { transition: grid-template-columns .2s ease; }
+  @media (prefers-reduced-motion: reduce) { .app { transition: none; } }
+  /* Menu recolhido: só os ícones (o nome continua para leitores de tela e aparece ao passar o mouse) */
+  @media (min-width: 1001px) {
+    .app.recolhido { grid-template-columns: 76px minmax(0, 1fr) 520px; }
+    .app.recolhido.sem-previa { grid-template-columns: 76px minmax(0, 1fr); }
+    .recolhido .menu { padding: 18px 12px; align-items: center; }
+    .recolhido .marca { flex-direction: column; gap: 12px; padding: 0 0 14px; }
+    .recolhido .recolher { margin: 0; }
+    .recolhido .recolher svg { transform: scaleX(-1); }
+    .recolhido .menu-itens { align-items: center; }
+    .recolhido .rot-menu, .recolhido .nome-marca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .recolhido .item { width: 44px; height: 44px; justify-content: center; padding: 0; }
+    .recolhido .sub svg { width: 20px; height: 20px; }
+    .recolhido .sep { margin: 10px -12px; align-self: stretch; }
+    .recolhido .eu { padding: 14px 0 0; justify-items: center; align-self: stretch; }
+    .recolhido .eu b, .recolhido .eu #eu-papel { display: none; }
+    .recolhido .eu .acoes-eu { flex-direction: column; }
+    .recolhido .eu .acoes-eu button { width: 44px; height: 40px; padding: 0; }
+  }
   .sub[aria-current=page], .item[aria-current=page] { background: var(--ativo); font-weight: 500; }
   .item[disabled] { color: var(--mudo); cursor: default; background: none; }
   .item small { margin-left: auto; font-size: .7rem; background: #F1F1F1; border-radius: 99px; padding: 1px 8px; }
@@ -193,6 +224,7 @@
   .app.sem-previa { grid-template-columns: 290px minmax(0, 1fr); } /* também Usuários e Minha conta */
   .app.sem-previa .lado { display: none; }
   @media (max-width: 1280px) { .app.sem-previa { grid-template-columns: 250px minmax(0, 1fr); } }
+  @media (min-width: 1001px) and (max-width: 1280px) { .app.recolhido { grid-template-columns: 76px minmax(0, 1fr) 420px; } .app.recolhido.sem-previa { grid-template-columns: 76px minmax(0, 1fr); } }
   @media (max-width: 1000px) { .app.sem-previa { grid-template-columns: 1fr; } }
   /* Resultados — cores das séries da paleta validada (azul = visitas, laranja = cliques) */
   .res { --s1: #2a78d6; --s2: #eb6834; --s3: #1baa7a; --grade: #e1e0d9; --eixo: #898781; --tinta2: #52514e; }
@@ -225,7 +257,7 @@
   .passo small { display: block; color: var(--mudo); font-size: .75rem; font-weight: 400; }
   @media (max-width: 760px) { .passo { grid-template-columns: 1fr; gap: 4px; } }
   .legenda i.ponto-barra { width: 10px; height: 10px; }
-  .periodo-info { margin: -6px 0 14px; color: var(--mudo); font-size: .9rem; }
+  .periodo-info { margin: 0 0 14px; color: var(--mudo); font-size: .9rem; }
   .sub-tiles { margin: 4px 0 8px; font-size: .95rem; color: var(--tinta2); }
   .seletor-periodo { display: grid; justify-items: end; gap: 8px; }
   .datas-periodo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -238,6 +270,112 @@
   .check-linha { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: .9rem; }
   .check-linha input { width: auto; }
   @media (max-width: 760px) { .seletor-periodo { justify-items: start; } .filtros { flex-wrap: wrap; } }
+  .topo-links { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--borda); margin-bottom: 14px; }
+  .abas-links { display: flex; gap: 2px; }
+  .abas-links button { border: 0; background: none; padding: 10px 14px; font-weight: 600; color: var(--mudo); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; }
+  .abas-links button[aria-selected=true] { color: var(--texto); border-bottom-color: var(--texto); }
+  .topo-links .primario { margin-bottom: 8px; }
+  .conta { font-size: .75rem; font-weight: 600; background: #EFEFEC; color: var(--mudo); border-radius: 99px; padding: 1px 8px; }
+  .barra-links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .busca-links { flex: 1 1 260px; height: 40px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 12px; }
+  .ordem-links { height: 40px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 10px; background: #fff; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filtro-chip { border: 1px solid var(--borda); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: .85rem; font-weight: 500; display: inline-flex; gap: 7px; align-items: center; }
+  .filtro-chip:hover:not(:disabled) { background: #F6F6F4; }
+  .filtro-chip[aria-pressed=true] { background: var(--preto); border-color: var(--preto); color: #fff; }
+  .filtro-chip[aria-pressed=true] .conta { background: rgba(255,255,255,.2); color: #fff; }
+  .filtro-chip:disabled { opacity: .5; cursor: default; }
+  .filtro-chip:disabled[aria-pressed=true] { opacity: 1; }
+  .bolinha { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .grupo-origem { border: 1px solid var(--borda); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+  .grupo-origem > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #FAFAF8; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+  .grupo-origem > header h2 { font-size: 1rem; margin: 0; }
+  .grupo-origem > header .resumo { margin-left: auto; color: var(--mudo); font-size: .85rem; }
+  .grupo-origem .tabela th, .grupo-origem .tabela td { vertical-align: middle; }
+  .grupo-origem table { table-layout: fixed; min-width: 860px; }
+  .grupo-origem thead th:first-child { width: 40px; }
+  .grupo-origem thead th:nth-child(2) { width: 32%; }
+  .grupo-origem th.sel, .grupo-origem td.sel { padding-right: 0; text-align: center; }
+  input.marca-sel { width: 17px; height: 17px; accent-color: var(--preto); cursor: pointer; vertical-align: middle; }
+  tr.marcada { background: #F3F6FB; }
+  .barra-sel { position: sticky; bottom: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--preto); color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.22); margin: 0 0 14px; }
+  .barra-sel .primario { background: #fff; color: var(--preto); }
+  .barra-sel .secundario { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+  .barra-sel .nota-sel { font-size: .78rem; opacity: .75; }
+  .primario.pequeno { min-height: 32px; padding: 4px 12px; font-size: .82rem; }
+  .dica-sel, .aviso-desfazer { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: .85rem; color: var(--mudo); margin: -2px 0 12px; }
+  .dica-sel .link-btn, .aviso-desfazer .link-btn { font-weight: 500; }
+  .aviso-desfazer { background: #EEF7F0; color: #1f5f35; border-radius: 10px; padding: 8px 12px; }
+  .fechar-aviso { border: 0; background: none; margin-left: auto; font-size: 1.2rem; line-height: 1; color: inherit; }
+  .grupo-origem thead th:last-child { width: 175px; }
+  .grupo-origem tbody th, .grupo-origem thead th { white-space: normal; }
+  .grupo-origem .acoes-td { flex-wrap: nowrap; justify-content: flex-end; }
+  .selo-tipo { font-size: .72rem; font-weight: 500; border-radius: 99px; padding: 2px 8px; background: #EFEFEC; color: var(--mudo); margin-left: 6px; white-space: nowrap; }
+  .desc-linha { display: block; color: var(--mudo); font-weight: 400; font-size: .8rem; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  tr.mae { background: #FCFCFB; }
+  .abre-familia { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; text-align: left; }
+  .seta { width: 12px; color: var(--mudo); }
+  .pasta { color: var(--mudo); font-size: .95rem; }
+  tr.variacao th { padding-left: 34px; }
+  .secundario.pequeno { min-height: 32px; padding: 4px 10px; font-size: .82rem; }
+  .vazio-links { border: 1px dashed var(--borda); border-radius: 12px; padding: 28px; text-align: center; display: grid; gap: 6px; justify-items: center; margin-bottom: 14px; }
+  tr.clicavel { cursor: pointer; }
+  tr.clicavel:hover { background: #FAFAF8; }
+  td.mudo { color: var(--mudo); }
+  .cab-link { border: 1px solid var(--borda); border-radius: 12px; padding: 20px 22px; display: grid; gap: 14px; margin-bottom: 22px; }
+  .cab-link-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+  .cab-link-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .cab-link-titulo h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+  .cab-link .acoes-linha { margin: 0; }
+  .bolinha.grande { width: 12px; height: 12px; }
+  .selo-tipo.alerta { background: #FDECEC; color: #9B1C1C; }
+  .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; }
+  .etiqueta { display: inline-flex; align-items: baseline; gap: 6px; background: #F6F6F3; border-radius: 8px; padding: 5px 10px; font-size: .88rem; }
+  .etiqueta small { color: var(--mudo); font-size: .75rem; }
+  .caixa-link { display: flex; align-items: center; gap: 8px; background: #F8F8F6; border: 1px solid var(--borda); border-radius: 10px; padding: 6px 6px 6px 14px; }
+  .caixa-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+  .cab-link .descricao-link { margin: 0; }
+  .cab-link { grid-template-columns: minmax(0, 1fr); }
+  .etiqueta { flex-wrap: wrap; max-width: 100%; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .caixa-link { flex-wrap: wrap; padding: 8px; } .caixa-link code { flex-basis: 100%; padding: 4px 6px; } }
+  .descricao-link { white-space: pre-wrap; background: #F8F8F6; border-radius: 8px; padding: 10px 12px; margin: 12px 0 0; font-size: .9rem; }
+  dialog.dlg { border: 0; border-radius: 16px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 32px); box-shadow: 0 24px 70px rgba(0,0,0,.25); color: var(--texto); }
+  dialog.dlg[open] { display: flex; flex-direction: column; }
+  dialog.dlg::backdrop { background: rgba(20,20,20,.45); }
+  .dlg-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--borda); }
+  .dlg-cab h2 { margin: 0; font-size: 1.15rem; }
+  .fechar-dlg { border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--mudo); padding: 0 4px; }
+  .dlg-corpo { padding: 18px 22px; display: grid; gap: 18px; overflow: auto; }
+  .dlg-pe { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--borda); flex-wrap: wrap; }
+  .grupo-campo { display: grid; gap: 6px; }
+  .grupo-campo[hidden] { display: none; }
+  .grupo-campo .rotulo-campo { font-weight: 600; font-size: .9rem; }
+  .dica-campo { color: var(--mudo); font-size: .8rem; }
+  .dlg input[type=text], .dlg select { width: 100%; height: 44px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 12px; background: #fff; }
+  .dlg input[readonly] { background: #F7F7F5; }
+  .dlg input[hidden] { display: none; }
+  .dlg textarea { width: 100%; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; font: inherit; resize: vertical; min-height: 96px; }
+  .sub-campo { display: grid; gap: 4px; font-size: .85rem; color: var(--mudo); margin-top: 4px; }
+  .escolha-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .escolha-tipo[hidden] { display: none; }
+  .escolha-tipo label { position: relative; border: 1.5px solid var(--borda); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; cursor: pointer; }
+  .escolha-tipo label:has(input:checked) { border-color: var(--preto); background: #FAFAF8; }
+  .escolha-tipo label:has(input:focus-visible) { outline: 2px solid var(--preto); outline-offset: 2px; }
+  .escolha-tipo input { position: absolute; opacity: 0; pointer-events: none; }
+  .escolha-tipo span { color: var(--mudo); font-size: .82rem; }
+  .curto-campo { display: flex; align-items: stretch; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  .curto-campo span { padding: 0 10px; color: var(--mudo); background: #F7F7F5; display: flex; align-items: center; font-size: .85rem; white-space: nowrap; border-right: 1px solid var(--borda); }
+  .dlg .curto-campo input { border: 0; border-radius: 0; }
+  .previa-link { font-family: ui-monospace, Consolas, monospace; font-size: .78rem; color: var(--mudo); word-break: break-all; background: #F7F7F5; border-radius: 8px; padding: 8px 10px; }
+  details.avancado summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details.avancado[open] { display: grid; gap: 14px; }
+  .criado { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 8px 0; }
+  .criado .link-criado { text-align: center; }
+  .ok-grande { width: 44px; height: 44px; border-radius: 50%; background: #E7F6EC; color: #1f7a3f; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+  dl.utms { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: .88rem; background: #F7F7F5; border-radius: 8px; padding: 10px 12px; }
+  dl.utms dt { color: var(--mudo); }
+  dl.utms dd { margin: 0; word-break: break-all; }
+  @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } .tile strong { font-size: 1.35rem; } .escolha-tipo { grid-template-columns: 1fr; } .grupo-origem > header .resumo { margin-left: 0; width: 100%; } }
   .tabela { overflow-x: auto; }
   .tabela table { width: 100%; border-collapse: collapse; font-size: .88rem; }
   .tabela th, .tabela td { padding: 8px 10px; border-bottom: 1px solid #EEEEEE; text-align: left; white-space: nowrap; }
@@ -247,8 +385,13 @@
   .duas-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .tile strong.estado { font-size: .95rem; font-weight: 600; line-height: 1.6; color: var(--mudo); }
   .filtros-funil { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 14px; }
+  .abas-res { border-bottom: 1px solid var(--borda); margin: 18px 0 18px; overflow-x: auto; }
+  .busca-tabela { max-width: 320px; margin: 4px 0 10px; }
+  .mais-tabela { margin-top: 8px; }
   .filtro-funil { display: grid; gap: 2px; font-size: .8rem; color: var(--mudo); }
-  .filtro-funil select { min-width: 150px; }
+  .filtro-funil select { min-width: 200px; height: 40px; border: 1px solid var(--borda); border-radius: 8px; padding: 0 32px 0 12px; background: #fff; font: inherit; font-size: .9rem; color: var(--texto); cursor: pointer; }
+  .filtro-funil select:hover { border-color: #CFCFCF; }
+  .filtro-funil { gap: 6px; font-weight: 500; }
   .sub-funil { margin: 14px 0 2px; font-size: .95rem; }
   .link-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--texto); text-decoration: underline; cursor: pointer; }
   tr.arquivada { opacity: .6; }
@@ -323,9 +466,11 @@
   .link-btn:hover { text-decoration-thickness: 2px; }
   /* Telas estreitas: o menu vira uma faixa horizontal em vez de um bloco alto */
   @media (max-width: 1000px) {
-    .menu { flex-direction: row; align-items: center; overflow-x: auto; padding: 8px 12px; gap: 4px; }
+    .menu { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borda); flex-direction: row; align-items: center; overflow-x: auto; padding: 8px 12px; gap: 4px; }
+    .lado { display: none; }
     .menu .item, .menu .sub { width: auto; white-space: nowrap; padding: 8px 12px; }
-    .menu .sep, .menu .marca span { display: none; }
+    .menu .sep, .menu .marca span, .recolher { display: none; }
+    .menu-itens { flex-direction: row; align-items: center; gap: 4px; }
     .marca { padding: 0 8px 0 0; }
     .eu { margin: 0 0 0 auto; border-top: 0; padding: 0; flex-shrink: 0; }
     .centro { padding: 0 16px 60px; }
@@ -336,19 +481,21 @@
 <body>
 <div class="app">
   <nav class="menu" aria-label="Menu">
-    <div class="marca"><img src="/logo-app.png" alt="" width="36" height="36">Pede Forno</div>
-    <button class="item" type="button" id="m-grupo"><span data-i="menuGrade"></span>Link na bio</button>
-    <button class="item sub" type="button" data-vista="blocos">Blocos</button>
-    <button class="item sub" type="button" data-vista="design">Design</button>
+    <div class="marca"><img src="/logo-app.png" alt="" width="36" height="36"><span class="nome-marca">Pede Forno</span>
+      <button type="button" class="recolher" id="recolher" aria-expanded="true" aria-controls="menu-itens" aria-label="Recolher menu" title="Recolher menu"><span data-i="painel"></span></button></div>
+    <div class="menu-itens" id="menu-itens">
+    <button class="item" type="button" id="m-grupo"><span data-i="menuGrade"></span><span class="rot-menu">Link na bio</span></button>
+    <button class="item sub" type="button" data-vista="blocos"><span data-i="cards"></span><span class="rot-menu">Blocos</span></button>
+    <button class="item sub" type="button" data-vista="design"><span data-i="paleta"></span><span class="rot-menu">Design</span></button>
     <div class="sep"></div>
-    <button class="item" type="button" data-vista="resultados"><span data-i="grafico"></span>Resultados</button>
-    <button class="item" type="button" data-vista="campanhas"><span data-i="card"></span>Campanhas</button>
-    <button class="item" type="button" data-vista="links"><span data-i="link"></span>Criar links</button>
-    <button class="item" type="button" data-vista="historico"><span data-i="relogio"></span>Histórico</button>
-    <button class="item" type="button" data-vista="usuarios" id="m-usuarios" hidden><span data-i="pessoas"></span>Usuários</button>
+    <button class="item" type="button" data-vista="resultados"><span data-i="grafico"></span><span class="rot-menu">Resultados</span></button>
+    <button class="item" type="button" data-vista="campanhas"><span data-i="link"></span><span class="rot-menu">Links e campanhas</span></button>
+    <button class="item" type="button" data-vista="historico"><span data-i="relogio"></span><span class="rot-menu">Histórico</span></button>
+    <button class="item" type="button" data-vista="usuarios" id="m-usuarios" hidden><span data-i="pessoas"></span><span class="rot-menu">Usuários</span></button>
+    </div>
     <div class="eu" id="eu">
       <b id="eu-nome"></b><span id="eu-papel"></span>
-      <div class="acoes-eu"><button type="button" class="secundario" id="minha-conta" hidden>Minha conta</button><button type="button" class="secundario" id="sair">Sair</button></div>
+      <div class="acoes-eu"><button type="button" class="secundario" id="minha-conta" hidden><span data-i="pessoa"></span><span class="rot-menu">Minha conta</span></button><button type="button" class="secundario" id="sair"><span data-i="sair"></span><span class="rot-menu">Sair</span></button></div>
     </div>
   </nav>
 
@@ -377,6 +524,8 @@
 <script>
   // Ícones da interface do admin (traço simples, estilo do Beacons)
   const ICON = {
+    painel: '<path d="M14 7l-5 5 5 5"/>',
+    sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
     menuGrade: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17h6M17 14v6"/>',
     grafico: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     corrente: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -981,6 +1130,7 @@
   const dataCurta = k => k.slice(8, 10) + '/' + k.slice(5, 7);
   const APARELHO = { celular: 'Celular', computador: 'Computador', tablet: 'Tablet' };
 
+  let abaRes = 'geral';
   let filtroCampanha = '', filtroUnidade = ''; // valem para vendas, tabela de unidades e funil
   function vistaResultados() {
     const corpo = el('div', {}, el('p', { className: 'ajuda', textContent: 'Carregando…' }));
@@ -999,9 +1149,22 @@
   // Tabela simples: primeira coluna é o nome, as outras são números alinhados.
   function tabela(cabecas, linhas, semDados) {
     if (!linhas.length) return el('p', { className: 'ajuda', textContent: semDados });
-    return el('div', { className: 'tabela' }, el('table', {},
-      el('thead', {}, el('tr', {}, cabecas.map((c, i) => el('th', { textContent: c, className: i ? 'num' : '', scope: 'col' })))),
-      el('tbody', {}, linhas.map(l => el('tr', {}, l.map((v, i) => (i ? el('td', { textContent: v, className: 'num' }) : el('th', { textContent: v, scope: 'row' }))))))));
+    const LIMITE = 10, corpo = el('tbody', {});
+    const tab = el('div', { className: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, cabecas.map((c, i) => el('th', { textContent: c, className: i ? 'num' : '', scope: 'col' })))), corpo));
+    const linhaEl = l => el('tr', {}, l.map((v, i) => (i ? el('td', { textContent: v, className: 'num' }) : el('th', { textContent: v, scope: 'row' }))));
+    if (linhas.length <= LIMITE) { corpo.replaceChildren(...linhas.map(linhaEl)); return tab; }
+    let todas = false;
+    const busca = el('input', { type: 'search', className: 'busca-links busca-tabela', placeholder: `Filtrar ${linhas.length} linhas…`, ariaLabel: 'Filtrar tabela' });
+    const mais = el('button', { type: 'button', className: 'secundario pequeno', onclick: () => { todas = !todas; pintar(); } });
+    const pintar = () => {
+      const f = semAcento(busca.value.trim()), vis = f ? linhas.filter(l => semAcento(l.join(' ')).includes(f)) : linhas;
+      corpo.replaceChildren(...(todas || f ? vis : vis.slice(0, LIMITE)).map(linhaEl));
+      mais.hidden = !!f || vis.length <= LIMITE;
+      mais.textContent = todas ? 'Mostrar menos' : `Ver todas (${vis.length})`;
+    };
+    busca.oninput = pintar;
+    pintar();
+    return el('div', {}, busca, tab, el('div', { className: 'mais-tabela' }, mais));
   }
   const secao = (titulo, ajuda, ...conteudo) => el('section', { className: 'res-sec' }, el('h2', { textContent: titulo }), ajuda && el('p', { className: 'ajuda', textContent: ajuda }), conteudo);
 
@@ -1027,20 +1190,22 @@
       ...[['Campanha', filtroCampanha, [['', 'Todas as campanhas'], ...d.opcoes.campanhas.map(c => [c.uid, c.nome + (c.arquivada ? ' (arquivada)' : '')])], x => { filtroCampanha = x; }],
         ['Unidade (vendas e funil)', filtroUnidade, [['', 'Todas as unidades'], ...d.opcoes.unidades.map(u => [u.loja, u.nome])], x => { filtroUnidade = x; }]].map(([rot, atual, itens, set]) =>
         el('label', { className: 'filtro-funil' }, rot, el('select', { onchange: e => { set(e.target.value); desenhar(); } }, itens.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === atual }))))));
-    return [
-      barra,
+    const partes = [
       !ok && el('p', { className: 'aviso-ga', textContent: d.ga.motivo }),
       ok && !d.ga.dimensoes && el('p', { className: 'aviso-ga', textContent: 'Por unidade e por botão: dados indisponíveis. Cadastre button_id, button_type e unit_id como dimensões personalizadas de evento no GA4 (Admin › Definições personalizadas).' }),
+      el('h3', { className: 'sub-tiles', textContent: 'Na página do hub' }),
       el('div', { className: 'tiles' },
         tile('Visitas', fmt(t.visitas), variacao(t.visitas, a.visitas), 'Cada abertura da página conta uma visita (a mesma pessoa pode contar mais de uma vez)'),
         tile('Cliques', fmt(t.cliques), variacao(t.cliques, a.cliques), 'Cada clique em um link conta uma vez'),
-        tile('Cliques em "Pedido"', fmt(t.pedidos), variacao(t.pedidos, a.pedidos)),
+        tile('Cliques em "Pedido"', fmt(t.pedidos), variacao(t.pedidos, a.pedidos))),
+      ok && el('h3', { className: 'sub-tiles', textContent: 'Pessoas e vendas (Google Analytics)' }),
+      ok && el('div', { className: 'tiles' },
         ga('Usuários medidos', v.usuarios, fmt, 'pessoas que abriram o hub (GA4)', 'Usuários com hub_view no Google Analytics'),
         ga('Usuários que clicaram em pedido', v.pedidoUsuarios, fmt, 'pessoas distintas (GA4)', 'Usuários com hub_button_click em botão de pedido (regular ou promocional)'),
         ga('Compradores de campanhas', v.compradores, fmt, 'só campanhas cadastradas', 'Usuários com purchase em sessões da Tuigo com o utm_id de uma campanha cadastrada'),
         ga('Pedidos de campanhas', v.pedidos, fmt, 'evento purchase', 'Eventos purchase em sessões da Tuigo com o utm_id de uma campanha cadastrada'),
         ga('Receita de campanhas', v.receita, brl, 'evento purchase', 'Valor dos purchase dessas sessões')),
-      el('p', { className: 'ajuda', textContent: 'Pedidos e receita: só de campanhas cadastradas no hub (aba Campanhas), ligados pelo utm_id. Compras diretas na Tuigo, sem campanha identificável ou de campanhas de fora do hub não entram. "Pedidos pagos" só aparece quando a Tuigo confirmar o pagamento; hoje a fonte é o evento purchase, que ainda não tem o momento de disparo validado.' }),
+      ok && el('p', { className: 'ajuda', textContent: 'Pedidos e receita: só de campanhas cadastradas no hub (aba Campanhas), ligados pelo utm_id. Compras diretas na Tuigo, sem campanha identificável ou de campanhas de fora do hub não entram. "Pedidos pagos" só aparece quando a Tuigo confirmar o pagamento; hoje a fonte é o evento purchase, que ainda não tem o momento de disparo validado.' }),
       secao('Visitas e cliques por dia', '', grafico(d)),
       secaoFunil(d),
       secao('Unidades', 'Usuários distintos (GA4), exceto a coluna de contagem. "Chegadas" são sessões na Tuigo com o utm_id de campanha cadastrada (as escolhidas no filtro); compradores contam só essas sessões.',
@@ -1061,6 +1226,17 @@
           d.sociais.length ? el('div', { style: 'margin-top:14px' }, tabela(['Ícone social', 'Cliques'], d.sociais.map(x => [ICONES[x.acao]?.[0] || x.acao, fmt(x.cliques)]), '')) : null)),
       el('p', { className: 'ajuda', textContent: 'Visitas e cliques vêm da própria página, que não usa cookies: cada abertura é uma visita e a mesma pessoa pode contar mais de uma vez. Usuários, compradores e pedidos vêm do Google Analytics (pedidos só de campanhas cadastradas). Os dias seguem o horário de São Paulo; o GA4 usa o fuso da propriedade. Abrir pela prévia do admin não conta.' }),
     ].filter(Boolean);
+    const ABAS = [['geral', 'Visão geral'], ['unidades', 'Unidades'], ['botoes', 'Botões'], ['origens', 'Origens'], ['mais', 'Links e aparelhos']];
+    const ABA_DE = { Unidades: 'unidades', 'Botões': 'botoes', Origens: 'origens', 'Links mais clicados': 'mais' };
+    const abaDe = p => ABA_DE[p.querySelector?.('h2')?.textContent] || 'geral';
+    const conteudo = el('div', {});
+    const abas = el('div', { className: 'abas-links abas-res', role: 'tablist' });
+    const mostrar = () => {
+      abas.replaceChildren(...ABAS.map(([k, t]) => el('button', { type: 'button', role: 'tab', textContent: t, ariaSelected: String(k === abaRes), onclick: () => { abaRes = k; mostrar(); } })));
+      conteudo.replaceChildren(...partes.filter(p => abaDe(p) === abaRes));
+    };
+    mostrar();
+    return [barra, abas, conteudo];
   }
 
   // Funil: escolha os filtros e veja usuários por etapa. Cada parte tem o seu escopo (hub / Tuigo).
@@ -1285,7 +1461,6 @@
   }
 
   // ---------- Vista: Campanhas (cadastro com utm_id, link pronto, resultados por campanha) ----------
-  const SUGESTAO_MEIO = { whatsapp: 'messaging', instagram: 'organic_social', facebook: 'organic_social', tiktok: 'organic_social', email: 'email', sms: 'sms', google: 'cpc' };
   let campanhaAberta = null; // utm_id da campanha aberta no detalhe
   async function campanhasApi(corpo) {
     const r = await fetch('/api/admin?campanhas=1', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'admin' }, body: JSON.stringify(corpo) });
@@ -1337,40 +1512,7 @@
     const pedir = q => fetch(`/api/admin?${q}&${consultaPeriodo()}`).then(r => (r.ok ? r.json() : Promise.reject(new Error())));
     if (campanhaAberta) pedir(`campanha=${campanhaAberta}`).then(d => corpo.replaceChildren(...detalheCampanha(d))).catch(falhou);
     else pedir('campanhas=1').then(d => corpo.replaceChildren(...listaCampanhas(d))).catch(falhou);
-    return [el('div', { className: 'res' }, el('div', { className: 'cab-res' }, el('h1', { textContent: 'Campanhas' }), seletorPeriodo()), corpo)];
-  }
-
-  function formCampanha() {
-    const campo = (rot, ...x) => el('div', { className: 'campo' }, el('label', { textContent: rot }), ...x);
-    const nome = el('input', { type: 'text', placeholder: 'ex.: Black Friday 2026 – WhatsApp', maxLength: 80 });
-    const origem = el('select', {}, ORIGENS.map(([v, t]) => el('option', { value: v, textContent: t })));
-    const outraO = el('input', { type: 'text', placeholder: 'Nome da origem', hidden: true });
-    const meio = el('input', { type: 'text', value: SUGESTAO_MEIO.whatsapp, maxLength: 60 });
-    const camp = el('input', { type: 'text', placeholder: 'ex.: black_friday_2026', maxLength: 60 });
-    const conteudo = el('input', { type: 'text', placeholder: 'opcional', maxLength: 60 });
-    const termo = el('input', { type: 'text', placeholder: 'opcional (se preencher, as vendas não se separam por botão)', maxLength: 60 });
-    const msg = el('p', { className: 'msg', role: 'status', hidden: true });
-    const resultado = el('div', {});
-    let meioMexido = false;
-    meio.oninput = () => { meioMexido = true; };
-    origem.onchange = () => { outraO.hidden = origem.value !== 'outro'; if (!meioMexido && SUGESTAO_MEIO[origem.value]) meio.value = SUGESTAO_MEIO[origem.value]; }; // WhatsApp → messaging
-    const salvar = el('button', { type: 'button', className: 'primario', textContent: 'Criar campanha e gerar link' });
-    salvar.onclick = async () => {
-      mensagem(msg, '');
-      salvar.disabled = true;
-      try {
-        const { campanha: c } = await campanhasApi({ acao: 'criar', nome: nome.value, origem: limpar(origem.value === 'outro' ? outraO.value : origem.value), meio: limpar(meio.value), campanha: limpar(camp.value), conteudo: limpar(conteudo.value), termo: limpar(termo.value) });
-        const saida = el('input', { type: 'text', readOnly: true, value: c.link, ariaLabel: 'Link da campanha' });
-        resultado.replaceChildren(el('div', { className: 'painel', style: 'margin-top:12px' }, el('b', { textContent: `Campanha "${c.nome}" criada. utm_id: ${c.uid}` }),
-          el('p', { className: 'ajuda', textContent: 'Cole este link no botão da mensagem do n8n. Ele já leva o utm_id até a Tuigo.' }), saida, botaoCopiar(c.link),
-          el('button', { type: 'button', className: 'secundario', textContent: 'Ver na lista', onclick: desenhar })));
-        for (const x of [nome, camp, conteudo, termo]) x.value = '';
-      } catch (e) { mensagem(msg, e.message, 'erro'); }
-      salvar.disabled = false;
-    };
-    return el('details', { className: 'painel', style: 'margin-bottom:16px' }, el('summary', { textContent: 'Nova campanha' }),
-      el('p', { className: 'ajuda', textContent: 'O endereço usa o domínio público do hub. O utm_id é gerado ao salvar e nunca muda: é ele que liga as vendas à campanha. Origem, meio e campanha não podem ser alterados depois (os links já enviados continuam valendo); o nome pode.' }),
-      campo('Nome interno', nome), campo('Origem', origem, outraO), campo('Meio', meio), campo('Campanha', camp), campo('Conteúdo', conteudo), campo('Termo', termo), msg, salvar, resultado);
+    return [el('div', { className: 'res' }, el('div', { className: 'cab-res' }, el('h1', { textContent: 'Links e campanhas' }), seletorPeriodo()), corpo)];
   }
 
   // Peças comuns da lista e do detalhe.
@@ -1394,67 +1536,315 @@
     return el('span', { className: 'var ' + (p > 0 ? 'sobe' : 'desce'), title: `Período anterior: ${fmt(antes)}`, textContent: `${p > 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% (antes: ${fmt(antes)})` });
   }
 
-  // ---------- Lista ----------
-  let ordemCamp = { col: 'visitas', desc: true }, verArquivadas = false;
+  // ---------- Links e campanhas: separados por tipo, agrupados por origem; variações (públicos) juntas ----------
+  const ORIGENS = [['whatsapp', 'WhatsApp', '#1f9d55'], ['instagram', 'Instagram', '#c13584'], ['facebook', 'Facebook', '#1877f2'], ['tiktok', 'TikTok', '#111111'], ['google', 'Google', '#ea4335'], ['email', 'E-mail', '#b7791f'], ['sms', 'SMS', '#64748b']];
+  const ONDE = [['disparo', 'Disparo (lista / n8n)'], ['bio', 'Bio / perfil'], ['story', 'Story'], ['dm', 'Mensagem direta (DM)'], ['automacao', 'Automação (palavra-chave)'], ['transmissao', 'Lista de transmissão'], ['grupo', 'Grupo'], ['post', 'Post / reels'], ['anuncio', 'Anúncio pago'], ['qrcode', 'QR code impresso']];
+  const NOME_ORIGEM = Object.fromEntries(ORIGENS.map(([v, t]) => [v, t])), COR_ORIGEM = Object.fromEntries(ORIGENS.map(([v, , c]) => [v, c]));
+  const NOME_ONDE = { ...Object.fromEntries(ONDE), messaging: 'Mensagens', organic_social: 'Social orgânico', cpc: 'Anúncio' };
+  const nomeOrigem = o => NOME_ORIGEM[o] || (o ? o[0].toUpperCase() + o.slice(1).replace(/_/g, ' ') : 'Sem origem');
+  const nomeOnde = m => NOME_ONDE[m] || (m || '').replace(/_/g, ' ');
+  const limpar = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const semAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const somaGA = (lista, campo) => lista.find(c => valorDe(c[campo]) == null)?.[campo] || { valor: lista.reduce((s, c) => s + c[campo].valor, 0) };
+  const somar = lista => ({ visitas: lista.reduce((s, c) => s + c.visitas, 0), cliques_pedido: lista.reduce((s, c) => s + c.cliques_pedido, 0),
+    chegadas: somaGA(lista, 'chegadas'), pedidos: somaGA(lista, 'pedidos'), receita: somaGA(lista, 'receita') });
+  const base = c => ({ tipo: c.tipo, origem: c.origem, meio: c.meio, campanha: c.campanha, nome: c.nome, conteudo: c.conteudo, descricao: c.descricao, grupo: c.grupo });
+
+  let abaLinks = 'campanha', origemLinks = '', buscaLinks = '', ordemLinks = 'visitas', verArquivadas = false, agruparPor = 'origem';
+  let gruposConhecidos = []; // nomes de grupo já usados (sugestões nos formulários)
+  const abertas = new Set(); // campanhas com os públicos à mostra
+  const selecionados = new Set(); // links marcados para arquivar/restaurar de uma vez
+  let desfazer = null; // { texto, acao, uids }: aviso da última ação em massa, com "Desfazer"
+  const ORDENS = [['visitas', 'Mais visitas'], ['pedidos', 'Mais pedidos'], ['receita', 'Mais receita'], ['recentes', 'Mais recentes'], ['nome', 'Nome (A–Z)']];
+  const CHAVE_ORDEM = { visitas: c => c.visitas, pedidos: c => valorDe(c.pedidos) ?? -1, receita: c => valorDe(c.receita) ?? -1, recentes: c => Date.parse(c.criado), nome: c => c.nome.toLowerCase() };
+  const ordenar = lista => { const k = CHAVE_ORDEM[ordemLinks], s = ordemLinks === 'nome' ? 1 : -1; return lista.slice().sort((a, b) => { const x = k(a), y = k(b); return (x < y ? -1 : x > y ? 1 : 0) * s; }); };
+
   function listaCampanhas(d) {
-    const todas = d.campanhas, ativas = todas.filter(c => !c.arquivada);
-    const visiveis = verArquivadas ? todas : ativas;
-    const soma = campo => visiveis.reduce((s, c) => s + (c[campo] || 0), 0);
-    // Soma de uma medida do GA: se alguma campanha não tem o número, o total também não tem.
-    const somaGA = campo => visiveis.find(c => valorDe(c[campo]) == null)?.[campo] || { valor: visiveis.reduce((s, c) => s + c[campo].valor, 0) };
-    const vis = soma('visitas'), cp = soma('cliques_pedido'), ped = somaGA('pedidos'), rec = somaGA('receita'), che = somaGA('chegadas');
-    const cols = [
-      ['Campanha', c => c.nome.toLowerCase(), c => el('th', { scope: 'row' }, el('button', { type: 'button', className: 'link-btn', textContent: c.nome, onclick: () => { campanhaAberta = c.uid; desenhar(); } }), c.arquivada ? el('small', { textContent: ' arquivada' }) : null, el('small', { className: 'sub-linha', textContent: [c.origem, c.meio, c.campanha].filter(Boolean).join(' / ') }))],
-      ['Visitas', c => c.visitas, c => fmt(c.visitas)],
-      ['Cliques em pedido', c => c.cliques_pedido, c => fmt(c.cliques_pedido)],
-      ['Taxa de pedido', c => (c.visitas ? c.cliques_pedido / c.visitas : -1), c => pct(c.cliques_pedido, c.visitas)],
-      ['Chegadas à loja', c => valorDe(c.chegadas) ?? -1, c => txt(c.chegadas)],
-      ['Pedidos', c => valorDe(c.pedidos) ?? -1, c => txt(c.pedidos)],
-      ['Receita', c => valorDe(c.receita) ?? -1, c => txt(c.receita, brl)],
-      ['Ticket médio', c => (valorDe(c.pedidos) ? c.receita.valor / c.pedidos.valor : -1), c => razao(c.receita, c.pedidos, brl).texto],
-    ];
-    const chaves = ['nome', 'visitas', 'cliques_pedido', 'taxa', 'chegadas', 'pedidos', 'receita', 'ticket'];
-    const caixa = el('div', { className: 'tabela' });
-    const pintar = () => {
-      const i = chaves.indexOf(ordemCamp.col), chave = cols[i][1];
-      const linhas = visiveis.slice().sort((a, b) => { const x = chave(a), y = chave(b); return (x < y ? -1 : x > y ? 1 : 0) * (ordemCamp.desc ? -1 : 1); });
-      caixa.replaceChildren(el('table', {},
-        el('thead', {}, el('tr', {}, cols.map(([t], k) => el('th', { scope: 'col', className: k ? 'num' : '', ariaSort: k === i ? (ordemCamp.desc ? 'descending' : 'ascending') : 'none' },
-          el('button', { type: 'button', className: 'ordenar', textContent: t + (k === i ? (ordemCamp.desc ? ' ↓' : ' ↑') : ''), onclick: () => { ordemCamp = { col: chaves[k], desc: k === i ? !ordemCamp.desc : k > 0 }; pintar(); } }))),
-          el('th', { scope: 'col', textContent: 'Link' }))),
-        el('tbody', {}, linhas.map(c => el('tr', { className: c.arquivada ? 'arquivada' : '' }, cols.map(([, , cel], k) => (k ? el('td', { className: 'num', textContent: cel(c) }) : cel(c))),
-          el('td', { className: 'acoes-td' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link')))))));
+    const raiz = el('div', {});
+    const render = () => raiz.replaceChildren(...conteudoLista(d, render));
+    render();
+    return [raiz];
+  }
+
+  function conteudoLista(d, render) {
+    const todas = d.campanhas, doTipo = todas.filter(c => c.tipo === abaLinks);
+    gruposConhecidos = [...new Set(todas.map(c => c.grupo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const ativos = t => todas.filter(c => c.tipo === t && !c.arquivada).length;
+    const arquivados = doTipo.filter(c => c.arquivada).length;
+    const corpo = el('div', {}), chips = el('div', { className: 'chips', role: 'group', ariaLabel: 'Filtrar por origem' });
+    const busca = el('input', { type: 'search', className: 'busca-links', placeholder: 'Buscar por nome, campanha, público ou descrição', value: buscaLinks, ariaLabel: 'Buscar' });
+    busca.oninput = () => { buscaLinks = busca.value; pintar(); };
+    const ordem = el('select', { className: 'ordem-links', ariaLabel: 'Ordenar', onchange: e => { ordemLinks = e.target.value; pintar(); } }, ORDENS.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === ordemLinks })));
+    const celGA = (x, f) => (valorDe(x) != null ? el('td', { className: 'num', textContent: f(x.valor) }) : el('td', { className: 'num mudo', textContent: '–', title: x?.motivo || txt(x) }));
+    const numeros = x => [el('td', { className: 'num', textContent: fmt(x.visitas) }), el('td', { className: 'num', textContent: fmt(x.cliques_pedido) }), el('td', { className: 'num', textContent: pct(x.cliques_pedido, x.visitas) }), celGA(x.pedidos, fmt), celGA(x.receita, brl)];
+    const maisPublico = c => el('button', { type: 'button', className: 'secundario pequeno', textContent: '+ Público', title: 'A mesma campanha para outro público', onclick: () => novoLink(base(c)) });
+    // Caixinha de seleção para um link, os públicos de uma campanha ou uma origem inteira.
+    const marca = (lista, rotulo) => {
+      const n = lista.filter(c => selecionados.has(c.uid)).length;
+      const cb = el('input', { type: 'checkbox', className: 'marca-sel', checked: n > 0 && n === lista.length, indeterminate: n > 0 && n < lista.length, ariaLabel: rotulo, title: rotulo,
+        onchange: () => { for (const c of lista) if (cb.checked) selecionados.add(c.uid); else selecionados.delete(c.uid); pintar(); } });
+      return cb;
     };
+    const emMassa = async (acao, lista) => {
+      const uids = lista.map(c => c.uid), arquivar = acao === 'arquivar_varios';
+      try {
+        await campanhasApi({ acao, uids });
+        selecionados.clear();
+        desfazer = { texto: `${uids.length} link${uids.length > 1 ? 's' : ''} ${arquivar ? 'arquivado' : 'restaurado'}${uids.length > 1 ? 's' : ''}.`, acao: arquivar ? 'restaurar_varios' : 'arquivar_varios', uids };
+        desenhar();
+      } catch (e) { alert(e.message); }
+    };
+    const abrir = c => { campanhaAberta = c.uid; desenhar(); scrollTo(0, 0); };
+    const linha = (c, variacao) => el('tr', { className: 'clicavel' + (variacao ? ' variacao' : '') + (c.arquivada ? ' arquivada' : '') + (selecionados.has(c.uid) ? ' marcada' : ''), onclick: e => { if (!e.target.closest('button, input, a, .sel')) abrir(c); } },
+      el('td', { className: 'sel' }, marca([c], `Selecionar ${c.nome}`)),
+      el('th', { scope: 'row' },
+        el('button', { type: 'button', className: 'link-btn', textContent: c.nome, onclick: () => abrir(c) }),
+        c.arquivada ? el('span', { className: 'selo-tipo', textContent: 'arquivado' }) : null,
+        el('small', { className: 'sub-linha', textContent: [nomeOnde(c.meio), c.conteudo ? `público: ${c.conteudo.replace(/_/g, ' ')}` : '', agruparPor === 'grupo' ? nomeOrigem(c.origem) : ''].filter(Boolean).join(' · ') }),
+        c.descricao ? el('small', { className: 'desc-linha', textContent: c.descricao, title: c.descricao }) : null),
+      ...numeros(c),
+      el('td', { className: 'acoes-td' }, botaoCopiar(c.curto || c.link, 'Copiar'), c.tipo === 'campanha' && !variacao ? maisPublico(c) : null));
+    // Linhas que andam juntas: o mesmo grupo (escolhido por você) ou, sem grupo, os públicos da mesma campanha.
+    // Agrupando a página por grupo, dentro de cada grupo juntam-se só os públicos da mesma campanha.
+    const chaveFamilia = c => (agruparPor === 'origem' && c.grupo ? `g|${semAcento(c.grupo)}`
+      : c.tipo === 'campanha' && c.campanha ? `c|${c.origem}|${c.meio}|${c.campanha}` : `u|${c.uid}`);
+    const familia = fam => {
+      const k = chaveFamilia(fam[0]), aberta = abertas.has(k), porGrupo = k.startsWith('g|');
+      const mesmaCampanha = fam.every(c => c.tipo === 'campanha' && c.campanha && c.campanha === fam[0].campanha && c.meio === fam[0].meio);
+      const titulo = porGrupo ? fam[0].grupo : fam[0].campanha.replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
+      return [el('tr', { className: 'mae clicavel', onclick: e => { if (!e.target.closest('button, input, a, .sel')) e.currentTarget.querySelector('.abre-familia').click(); } },
+        el('td', { className: 'sel' }, marca(fam, `Selecionar os ${fam.length} links de ${titulo}`)),
+        el('th', { scope: 'row' },
+          el('button', { type: 'button', className: 'abre-familia', ariaExpanded: String(aberta), onclick: () => { if (aberta) abertas.delete(k); else abertas.add(k); pintar(); } },
+            el('span', { className: 'seta', textContent: aberta ? '▾' : '▸' }), titulo, el('span', { className: 'selo-tipo', textContent: `${fam.length} ${mesmaCampanha && !porGrupo ? 'públicos' : 'links'}` })),
+          el('small', { className: 'sub-linha', textContent: porGrupo ? 'Grupo' : nomeOnde(fam[0].meio) })),
+        ...numeros(somar(fam)), el('td', { className: 'acoes-td' }, mesmaCampanha ? maisPublico(fam[0]) : null)),
+      ...(aberta ? ordenar(fam).map(c => linha(c, true)) : [])];
+    };
+    // Uma seção da página: uma origem (WhatsApp, Instagram…) ou um grupo seu.
+    const secaoLista = (chave, lista) => {
+      const t = somar(lista), familias = new Map();
+      for (const c of lista) familias.set(chaveFamilia(c), [...(familias.get(chaveFamilia(c)) || []), c]);
+      const itens = [...familias.values()].map(f => ({ f, ...somar(f), criado: f.map(c => c.criado).sort().pop(), nome: f.length > 1 ? (f[0].grupo || f[0].campanha) : f[0].nome }));
+      const resumo = [`${fmt(t.visitas)} visitas`, valorDe(t.pedidos) != null ? `${fmt(t.pedidos.valor)} pedidos` : '', valorDe(t.receita) != null ? brl(t.receita.valor) : ''].filter(Boolean).join(' · ');
+      const titulo = agruparPor === 'origem' ? nomeOrigem(chave) : chave || 'Sem grupo';
+      return el('section', { className: 'grupo-origem' },
+        el('header', {}, agruparPor === 'origem' ? el('span', { className: 'bolinha', style: `background:${COR_ORIGEM[chave] || '#9ca3af'}` }) : el('span', { className: 'pasta', textContent: '▤' }), el('h2', { textContent: titulo }),
+          el('span', { className: 'selo-tipo', textContent: `${lista.length} link${lista.length > 1 ? 's' : ''}` }), el('span', { className: 'resumo', textContent: resumo })),
+        el('div', { className: 'tabela' }, el('table', {},
+          el('thead', {}, el('tr', {}, el('th', { scope: 'col', className: 'sel' }, marca(lista, `Selecionar todos de ${titulo}`)),
+            ['Link', 'Visitas', 'Cliques em pedido', 'Taxa de pedido', 'Pedidos', 'Receita', ''].map((h, i) => el('th', { scope: 'col', textContent: h, className: i && i < 6 ? 'num' : '' })))),
+          el('tbody', {}, ordenar(itens).flatMap(({ f }) => (f.length > 1 ? familia(f) : [linha(f[0], false)]))))));
+    };
+    function pintar() {
+      const termo = semAcento(buscaLinks.trim());
+      const vistos = doTipo.filter(c => verArquivadas || !c.arquivada)
+        .filter(c => !termo || semAcento([c.nome, c.grupo, c.campanha, c.conteudo, c.descricao, nomeOnde(c.meio), nomeOrigem(c.origem)].filter(Boolean).join(' ')).includes(termo));
+      const porOrigem = new Map();
+      for (const c of vistos) porOrigem.set(c.origem, [...(porOrigem.get(c.origem) || []), c]);
+      const origens = [...porOrigem.keys()].sort((a, b) => porOrigem.get(b).length - porOrigem.get(a).length);
+      if (origemLinks && !porOrigem.has(origemLinks)) origens.push(origemLinks);
+      const chip = (o, rotulo, n) => el('button', { type: 'button', className: 'filtro-chip', ariaPressed: String(origemLinks === o), onclick: () => { origemLinks = o; pintar(); } },
+        o ? el('span', { className: 'bolinha', style: `background:${COR_ORIGEM[o] || '#9ca3af'}` }) : null, rotulo, el('span', { className: 'conta', textContent: n }));
+      chips.replaceChildren(chip('', 'Todas', vistos.length), ...origens.map(o => chip(o, nomeOrigem(o), porOrigem.get(o)?.length || 0)));
+      const mostrar = origemLinks ? (porOrigem.get(origemLinks) || []) : vistos;
+      const t = somar(mostrar);
+      const chaveSecao = c => (agruparPor === 'origem' ? c.origem : c.grupo || '');
+      const porSecao = new Map();
+      for (const c of mostrar) porSecao.set(chaveSecao(c), [...(porSecao.get(chaveSecao(c)) || []), c]);
+      const secoes = [...porSecao.keys()].sort((a, b) => (agruparPor === 'grupo' ? (!a - !b) || a.localeCompare(b, 'pt-BR') : porSecao.get(b).length - porSecao.get(a).length));
+      // Seleção: só vale para o que está na tela (mudar filtro ou busca tira da seleção o que sumiu).
+      const naTela = new Set(mostrar.map(c => c.uid));
+      for (const u of [...selecionados]) if (!naTela.has(u)) selecionados.delete(u);
+      const sel = mostrar.filter(c => selecionados.has(c.uid));
+      const paraArquivar = sel.filter(c => !c.arquivada), paraRestaurar = sel.filter(c => c.arquivada);
+      const semVisita = mostrar.filter(c => !c.arquivada && !c.visitas);
+      const aviso = desfazer
+        ? el('div', { className: 'aviso-desfazer', role: 'status' }, el('span', { textContent: desfazer.texto }),
+          el('button', { type: 'button', className: 'link-btn', textContent: 'Desfazer', onclick: () => { const x = desfazer; desfazer = null; emMassa(x.acao, x.uids.map(uid => ({ uid }))).then(() => { desfazer = null; desenhar(); }); } }),
+          el('button', { type: 'button', className: 'fechar-aviso', ariaLabel: 'Fechar aviso', textContent: '×', onclick: () => { desfazer = null; pintar(); } }))
+        : !sel.length && mostrar.length > 1
+          ? el('div', { className: 'dica-sel' }, el('span', { textContent: 'Muitos links? Marque as caixinhas para arquivar vários de uma vez.' }),
+            semVisita.length ? el('button', { type: 'button', className: 'link-btn', textContent: `Selecionar os ${semVisita.length} sem visitas no período`, onclick: () => { semVisita.forEach(c => selecionados.add(c.uid)); pintar(); } }) : null)
+          : null;
+      const barraSel = sel.length
+        ? el('div', { className: 'barra-sel', role: 'region', ariaLabel: 'Links selecionados' },
+          el('b', { textContent: `${sel.length} selecionado${sel.length > 1 ? 's' : ''}` }),
+          paraArquivar.length ? el('button', { type: 'button', className: 'primario pequeno', textContent: `Arquivar ${paraArquivar.length}`, onclick: () => emMassa('arquivar_varios', paraArquivar) }) : null,
+          paraRestaurar.length ? el('button', { type: 'button', className: 'primario pequeno', textContent: `Restaurar ${paraRestaurar.length}`, onclick: () => emMassa('restaurar_varios', paraRestaurar) }) : null,
+          el('button', { type: 'button', className: 'secundario pequeno', textContent: 'Limpar seleção', onclick: () => { selecionados.clear(); pintar(); } }),
+          el('span', { className: 'nota-sel', textContent: 'Arquivar só tira da lista: o link continua funcionando e os números ficam guardados.' }))
+        : null;
+      const vazio = !doTipo.length
+        ? el('div', { className: 'vazio-links' }, el('b', { textContent: abaLinks === 'fixo' ? 'Nenhum link fixo ainda' : 'Nenhuma campanha ainda' }),
+          el('p', { className: 'ajuda', textContent: abaLinks === 'fixo' ? 'Links fixos são os que ficam sempre no mesmo lugar: bio do Instagram, perfil do WhatsApp, QR code.' : 'Crie um link para cada ação: uma promoção, um disparo, um anúncio.' }),
+          el('button', { type: 'button', className: 'primario', textContent: '+ Novo link', onclick: () => novoLink({ tipo: abaLinks }) }))
+        : el('p', { className: 'ajuda', textContent: 'Nada encontrado com esses filtros.' });
+      corpo.replaceChildren(...[
+        el('div', { className: 'tiles' },
+          tileC('Visitas', fmt(t.visitas), { dica: 'Aberturas da página por estes links' }), tileC('Cliques em pedido', fmt(t.cliques_pedido)),
+          tileC('Taxa de pedido', pct(t.cliques_pedido, t.visitas), { dica: 'Cliques em pedido ÷ visitas' }),
+          tileGA('Pedidos', t.pedidos), tileGA('Receita', t.receita, brl), tileRazao('Ticket médio', razao(t.receita, t.pedidos, brl), 'Receita ÷ pedidos')),
+        aviso,
+        ...(mostrar.length ? secoes.map(k => secaoLista(k, porSecao.get(k))) : [vazio]),
+        barraSel,
+        el('p', { className: 'ajuda', textContent: 'Visitas e cliques vêm da própria página. Pedidos e receita vêm do Google Analytics e só contam quem chegou à loja por este link (utm_id).' })].filter(Boolean));
+    }
     pintar();
-    const arquivadas = todas.length - ativas.length;
     return [
-      el('p', { className: 'periodo-info', textContent: `Período: ${faixaBR(d.periodo)}` }),
-      formCampanha(),
-      el('div', { className: 'tiles' },
-        tileC('Visitas', fmt(vis), { dica: 'Aberturas da página por links de campanha' }),
-        tileC('Cliques em pedido', fmt(cp)),
-        tileC('Taxa de pedido', pct(cp, vis), { dica: 'Cliques em pedido ÷ visitas' }),
-        tileGA('Chegadas à loja', che), tileGA('Pedidos', ped), tileGA('Receita', rec, brl), tileRazao('Ticket médio', razao(rec, ped, brl), 'Receita ÷ pedidos')),
-      secao('Campanhas', 'Clique no título de uma coluna para ordenar, e no nome para ver a análise completa. Visitas e cliques vêm da página; chegadas, pedidos e receita vêm do Google Analytics e só contam sessões com o utm_id da campanha.',
-        visiveis.length ? caixa : el('p', { className: 'ajuda', textContent: 'Nenhuma campanha ainda. Crie a primeira acima.' }),
-        arquivadas ? el('label', { className: 'check-linha' }, el('input', { type: 'checkbox', checked: verArquivadas, onchange: e => { verArquivadas = e.target.checked; desenhar(); } }), ` Mostrar ${arquivadas} arquivada${arquivadas > 1 ? 's' : ''}`) : null),
+      el('div', { className: 'topo-links' },
+        el('div', { className: 'abas-links', role: 'tablist' }, [['campanha', 'Campanhas', 'Promoções, disparos e ações com começo e fim'], ['fixo', 'Links fixos', 'Bio, perfil, QR code: ficam sempre no mesmo lugar']].map(([v, t, dica]) =>
+          el('button', { type: 'button', role: 'tab', ariaSelected: String(abaLinks === v), title: dica, onclick: () => { abaLinks = v; origemLinks = ''; render(); } }, t, el('span', { className: 'conta', textContent: ativos(v) })))),
+        el('button', { type: 'button', className: 'primario', textContent: '+ Novo link', onclick: () => novoLink({ tipo: abaLinks }) })),
+      el('p', { className: 'periodo-info', textContent: `Números de ${faixaBR(d.periodo)}` }),
+      el('div', { className: 'barra-links' }, busca,
+        el('select', { className: 'ordem-links', ariaLabel: 'Agrupar por', onchange: e => { agruparPor = e.target.value; pintar(); } },
+          [['origem', 'Agrupar por origem'], ['grupo', 'Agrupar por grupo']].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === agruparPor }))), ordem,
+        arquivados ? el('label', { className: 'check-linha' }, el('input', { type: 'checkbox', checked: verArquivadas, onchange: e => { verArquivadas = e.target.checked; pintar(); } }), `Arquivados (${arquivados})`) : null),
+      chips, corpo,
     ];
+  }
+
+  // ---------- Janelas: novo link (ou novo público de uma campanha) e editar ----------
+  function janela(titulo, ...conteudo) {
+    const dlg = el('dialog', { className: 'dlg', ariaLabel: titulo });
+    const corpo = el('div', { className: 'dlg-corpo' }, conteudo), pe = el('div', { className: 'dlg-pe' });
+    dlg.append(el('div', { className: 'dlg-cab' }, el('h2', { textContent: titulo }), el('button', { type: 'button', className: 'fechar-dlg', ariaLabel: 'Fechar', textContent: '×', onclick: () => dlg.close() })), corpo, pe);
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+    return { dlg, corpo, pe };
+  }
+  const bloco = (rotulo, dica, ...campos) => el('div', { className: 'grupo-campo' }, el('span', { className: 'rotulo-campo', textContent: rotulo }), ...campos, dica ? el('span', { className: 'dica-campo', textContent: dica }) : null);
+  const escolhaTipo = (atual, aoMudar) => el('div', { className: 'escolha-tipo', role: 'radiogroup', ariaLabel: 'Tipo de link' },
+    [['campanha', 'Campanha', 'Promoção, disparo, ação com começo e fim'], ['fixo', 'Link fixo', 'Bio, perfil, QR code: fica sempre no mesmo lugar']].map(([v, t, s]) =>
+      el('label', {}, el('input', { type: 'radio', name: 'tipo-link', value: v, checked: atual === v, onchange: () => aoMudar(v) }), el('b', { textContent: t }), el('span', { textContent: s }))));
+  const campoGrupo = valor => {
+    const id = `grupos-${Math.random().toString(36).slice(2)}`;
+    const i = el('input', { type: 'text', maxLength: 60, value: valor || '', placeholder: 'ex.: Black Friday, Natal, Fixos da loja (opcional)' });
+    i.setAttribute('list', id);
+    return [i, bloco('Grupo', 'Para juntar links na lista do jeito que você quiser. Pode mudar depois; o link não muda.', i, el('datalist', { id }, gruposConhecidos.map(g => el('option', { value: g }))))];
+  };
+  const caixaDescricao = valor => {
+    const t = el('textarea', { rows: 4, maxLength: 2000, value: valor || '', placeholder: 'Para que serve, para quem foi enviado, o que muda em relação às outras… (opcional)' });
+    const conta = el('span', { className: 'dica-campo', textContent: `${t.value.length}/2000` });
+    t.addEventListener('input', () => { conta.textContent = `${t.value.length}/2000`; });
+    return [t, bloco('Descrição', '', t, conta)];
+  };
+
+  function novoLink(pre = {}) {
+    const variacao = pre.tipo === 'campanha' && !!pre.campanha;
+    let tipo = pre.tipo || 'campanha';
+    const conhecida = !pre.origem || NOME_ORIGEM[pre.origem];
+    let origem = conhecida ? pre.origem || 'whatsapp' : 'outro';
+    const outraO = el('input', { type: 'text', placeholder: 'Nome da origem (ex.: kwai)', maxLength: 40, value: conhecida ? '' : pre.origem });
+    const chipsO = el('div', { className: 'chips', role: 'radiogroup', ariaLabel: 'Origem' });
+    const pintarOrigem = () => {
+      chipsO.replaceChildren(...[...ORIGENS, ['outro', 'Outra', '#9ca3af']].map(([v, t, c]) => el('button', { type: 'button', className: 'filtro-chip', role: 'radio', ariaChecked: String(origem === v), ariaPressed: String(origem === v), disabled: variacao, onclick: () => { origem = v; pintarOrigem(); atualizar(); } },
+        el('span', { className: 'bolinha', style: `background:${c}` }), t)));
+      outraO.hidden = origem !== 'outro';
+    };
+    const ondeConhecido = !pre.meio || NOME_ONDE[pre.meio];
+    const onde = el('select', { disabled: variacao }, [...ONDE, ['outro', 'Outro…']].map(([v, t]) => el('option', { value: v, textContent: t })));
+    onde.value = pre.meio && ondeConhecido && ONDE.some(([v]) => v === pre.meio) ? pre.meio : pre.meio ? 'outro' : tipo === 'fixo' ? 'bio' : 'disparo';
+    const outroM = el('input', { type: 'text', placeholder: 'Onde o link vai ficar', maxLength: 40, value: onde.value === 'outro' ? pre.meio || '' : '' });
+    const nomeBase = pre.conteudo ? (pre.nome || '').replace(/ · [^·]*$/, '') : pre.nome || '';
+    const nome = el('input', { type: 'text', maxLength: 80, value: variacao ? `${nomeBase} · ` : '' });
+    let nomeMexido = false;
+    nome.addEventListener('input', () => { nomeMexido = true; atualizar(); });
+    const publico = el('input', { type: 'text', maxLength: 60, placeholder: 'ex.: clientes inativos, base completa, vip' });
+    const [descricao, cDescricao] = caixaDescricao(pre.descricao);
+    const [grupoI, cGrupo] = campoGrupo(pre.grupo);
+    const codigo = el('input', { type: 'text', maxLength: 30, placeholder: 'automático' });
+    const campUtm = el('input', { type: 'text', maxLength: 60, value: pre.campanha || '', readOnly: variacao });
+    let campMexida = variacao;
+    campUtm.addEventListener('input', () => { campMexida = true; atualizar(); });
+    const termo = el('input', { type: 'text', maxLength: 60, placeholder: 'opcional (se preencher, as vendas não se separam por botão)' });
+    const previa = el('div', { className: 'previa-link' });
+    const msg = el('p', { className: 'msg erro', hidden: true });
+    const o = () => limpar(origem === 'outro' ? outraO.value : origem), m = () => limpar(onde.value === 'outro' ? outroM.value : onde.value);
+    const nomeAuto = () => [nomeOrigem(o()), onde.value === 'outro' ? outroM.value.trim() : nomeOnde(onde.value)].filter(Boolean).join(' – ');
+    const cPublico = bloco('Público / variação', variacao ? 'Só isto muda em relação à campanha original.' : 'Vai mandar a mesma campanha para públicos diferentes? Crie um link para cada público (botão "+ Público" na lista).', publico);
+    const cCampUtm = bloco('Nome da campanha no link (utm_campaign)', variacao ? 'Igual ao da campanha original: é o que junta os públicos.' : 'Sai do nome; é o que junta os públicos da mesma campanha.', campUtm);
+    function atualizar() {
+      const fixo = tipo === 'fixo';
+      cPublico.hidden = fixo; cCampUtm.hidden = fixo; outroM.hidden = onde.value !== 'outro';
+      nome.placeholder = fixo ? nomeAuto() || 'ex.: Instagram – Bio' : 'ex.: Pizza G de quinta';
+      if (variacao && !nomeMexido) nome.value = `${nomeBase} · ${publico.value.trim()}`;
+      if (!fixo && !campMexida) campUtm.value = limpar(nome.value);
+      const u = new URL(location.origin + '/');
+      for (const [k, v] of [['utm_source', o()], ['utm_medium', m()], ['utm_campaign', fixo ? '' : limpar(campUtm.value)], ['utm_id', 'gerado_ao_criar'], ['utm_content', fixo ? '' : limpar(publico.value)], ['utm_term', limpar(termo.value)]]) if (v) u.searchParams.set(k, v);
+      previa.textContent = u.href;
+    }
+    publico.addEventListener('input', atualizar);
+    for (const x of [outraO, outroM, termo]) x.addEventListener('input', atualizar);
+    onde.addEventListener('change', atualizar);
+    const tipos = escolhaTipo(tipo, v => { tipo = v; atualizar(); });
+    const { dlg, corpo, pe } = janela(variacao ? `Novo público para "${pre.campanha.replace(/_/g, ' ')}"` : 'Novo link',
+      variacao ? null : bloco('Para que é este link?', '', tipos),
+      bloco('Onde vai ser divulgado', '', chipsO, outraO, el('label', { className: 'sub-campo' }, 'Em que lugar', onde), outroM),
+      variacao ? cPublico : null,
+      bloco('Nome', 'Só para você achar depois; pode mudar quando quiser.', nome),
+      variacao ? null : cPublico,
+      cGrupo,
+      cDescricao,
+      bloco('Link curto', 'Opcional. Em branco, o sistema sorteia um código.', el('div', { className: 'curto-campo' }, el('span', { textContent: `${location.host}/l/` }), codigo)),
+      el('details', { className: 'avancado' }, el('summary', { textContent: 'Opções avançadas (UTM)' }), cCampUtm, bloco('Termo (utm_term)', '', termo)),
+      bloco('Como o link vai ficar', '', previa), msg);
+    const criar = el('button', { type: 'submit', className: 'primario', textContent: 'Criar link' });
+    pe.append(el('button', { type: 'button', className: 'secundario', textContent: 'Cancelar', onclick: () => dlg.close() }), criar);
+    criar.onclick = async () => {
+      msg.hidden = true;
+      const fixo = tipo === 'fixo', nm = nome.value.trim() || (fixo ? nomeAuto() : '');
+      const erro = !o() ? 'Escolha ou escreva a origem.' : !m() ? 'Escreva onde o link vai ficar.' : !nm ? 'Dê um nome para a campanha.' : variacao && !limpar(publico.value) ? 'Escreva o público desta variação.' : '';
+      if (erro) { msg.textContent = erro; msg.hidden = false; return; }
+      criar.disabled = true;
+      try {
+        const { campanha: c } = await campanhasApi({ acao: 'criar', tipo, nome: nm, grupo: grupoI.value, descricao: descricao.value, origem: o(), meio: m(), campanha: fixo ? '' : limpar(campUtm.value), conteudo: fixo ? '' : limpar(publico.value), termo: limpar(termo.value), codigo: limpar(codigo.value).replace(/_/g, '-') });
+        dlg.addEventListener('close', () => desenhar());
+        corpo.replaceChildren(el('div', { className: 'criado' }, el('span', { className: 'ok-grande', textContent: '✓' }), el('b', { textContent: `"${c.nome}" criado` }),
+          el('p', { className: 'ajuda', textContent: 'Copie e use este link. Ele já leva o utm_id: visitas, cliques e vendas entram neste link.' }),
+          el('input', { type: 'text', readOnly: true, value: c.curto || c.link, ariaLabel: 'Link criado', className: 'link-criado' }),
+          el('div', { className: 'acoes-linha' }, botaoCopiar(c.curto || c.link, 'Copiar link'), c.curto ? botaoCopiar(c.link, 'Copiar link completo') : null)));
+        pe.replaceChildren(c.tipo === 'campanha' ? el('button', { type: 'button', className: 'secundario', textContent: '+ Outro público desta campanha', onclick: () => { dlg.close(); novoLink(base(c)); } }) : null,
+          el('button', { type: 'button', className: 'primario', textContent: 'Pronto', onclick: () => dlg.close() }));
+      } catch (e) { msg.textContent = e.message; msg.hidden = false; criar.disabled = false; }
+    };
+    pintarOrigem(); atualizar();
+    (variacao ? publico : nome).focus();
+  }
+
+  function editarLink(c) {
+    let tipo = c.tipo;
+    const nome = el('input', { type: 'text', maxLength: 80, value: c.nome });
+    const [descricao, cDescricao] = caixaDescricao(c.descricao);
+    const [grupoI, cGrupo] = campoGrupo(c.grupo);
+    const msg = el('p', { className: 'msg erro', hidden: true });
+    const utms = [['Origem', nomeOrigem(c.origem)], ['Lugar', nomeOnde(c.meio)], ['Campanha', c.campanha], ['Público', c.conteudo], ['Termo', c.termo], ['utm_id', c.uid]].filter(([, v]) => v);
+    const { dlg, pe } = janela('Editar link',
+      bloco('Nome', '', nome), bloco('Tipo', '', escolhaTipo(tipo, v => { tipo = v; })), cGrupo, cDescricao,
+      bloco('Endereço', 'O endereço não muda: o link pode já ter sido enviado. Para outro endereço, crie um novo link.', el('dl', { className: 'utms' }, utms.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]))), msg);
+    const salvar = el('button', { type: 'button', className: 'primario', textContent: 'Salvar' });
+    salvar.onclick = async () => {
+      salvar.disabled = true;
+      try { await campanhasApi({ acao: 'editar', uid: c.uid, nome: nome.value, grupo: grupoI.value, descricao: descricao.value, tipo }); dlg.close(); desenhar(); }
+      catch (e) { msg.textContent = e.message; msg.hidden = false; salvar.disabled = false; }
+    };
+    pe.append(el('button', { type: 'button', className: 'secundario', textContent: 'Cancelar', onclick: () => dlg.close() }), salvar);
+    nome.focus();
   }
 
   // ---------- Detalhe ----------
   const proxDia = k => new Date(Date.parse(`${k}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
   function detalheCampanha(d) {
     const c = d.campanha, h = d.hub, a = d.hubAnterior, v = d.vendas;
-    const renomear = el('button', { type: 'button', className: 'secundario', textContent: 'Renomear', onclick: async () => {
-      const nome = prompt('Novo nome interno da campanha (os links não mudam):', c.nome);
-      if (nome == null) return;
-      try { await campanhasApi({ acao: 'renomear', uid: c.uid, nome }); desenhar(); } catch (e) { alert(e.message); }
-    } });
+    const editarB = el('button', { type: 'button', className: 'secundario', textContent: 'Editar', onclick: () => editarLink(c) });
+    const publicoB = c.tipo === 'campanha' ? el('button', { type: 'button', className: 'secundario', textContent: '+ Outro público', onclick: () => novoLink(base(c)) }) : null;
     const arquivar = el('button', { type: 'button', className: 'secundario', textContent: c.arquivada ? 'Restaurar' : 'Arquivar', onclick: async () => {
       if (!c.arquivada && !confirm('Arquivar esta campanha? O link continua funcionando e o histórico fica guardado.')) return;
       try { await campanhasApi({ acao: c.arquivada ? 'restaurar' : 'arquivar', uid: c.uid }); desenhar(); } catch (e) { alert(e.message); }
     } });
-    const voltar = el('button', { type: 'button', className: 'voltar', textContent: '← Todas as campanhas', onclick: () => { campanhaAberta = null; desenhar(); } });
+    const voltar = el('button', { type: 'button', className: 'voltar', textContent: '← Links e campanhas', onclick: () => { campanhaAberta = null; desenhar(); } });
     const umDia = d.periodo.de === d.periodo.ate;
 
     // Dia a dia: todos os dias do período, inclusive os sem movimento.
@@ -1470,9 +1860,20 @@
     const totalCliques = d.botoes.reduce((s, b) => s + b.cliques, 0);
     const erros = Object.entries(d.erros || {});
     return [
-      el('div', { className: 'painel' }, voltar, el('h2', { textContent: `${c.nome}${c.arquivada ? ' (arquivada)' : ''}` }),
-        el('p', { className: 'ajuda', textContent: `${[c.origem, c.meio, c.campanha].filter(Boolean).join(' / ')} · utm_id ${c.uid} · criada em ${dataBR(c.criado)}` }),
-        el('input', { type: 'text', readOnly: true, value: c.curto || c.link, ariaLabel: 'Link da campanha' }), el('div', { className: 'acoes-linha' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link'), c.curto ? botaoCopiar(c.link, 'Copiar completo') : null, renomear, arquivar)),
+      voltar,
+      el('header', { className: 'cab-link' },
+        el('div', { className: 'cab-link-topo' },
+          el('div', { className: 'cab-link-titulo' },
+            el('span', { className: 'bolinha grande', style: `background:${COR_ORIGEM[c.origem] || '#9ca3af'}` }),
+            el('h2', { textContent: c.nome }),
+            el('span', { className: 'selo-tipo', textContent: c.tipo === 'fixo' ? 'Link fixo' : 'Campanha' }),
+            c.arquivada ? el('span', { className: 'selo-tipo alerta', textContent: 'Arquivado' }) : null),
+          el('div', { className: 'acoes-linha' }, editarB, publicoB, arquivar)),
+        el('div', { className: 'etiquetas' }, [['Origem', nomeOrigem(c.origem)], ['Lugar', nomeOnde(c.meio)], ['Campanha', c.campanha], ['Público', c.conteudo], ['Grupo', c.grupo], ['Criado em', dataBR(c.criado)]]
+          .filter(([, v]) => v).map(([k, v]) => el('span', { className: 'etiqueta' }, el('small', { textContent: k }), String(v).replace(/_/g, ' ')))),
+        el('div', { className: 'caixa-link' }, el('code', { textContent: c.curto || c.link, title: c.curto || c.link }),
+          botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar'), c.curto ? botaoCopiar(c.link, 'Copiar completo') : null),
+        c.descricao ? el('p', { className: 'descricao-link', textContent: c.descricao }) : null),
       el('p', { className: 'periodo-info', textContent: `${faixaBR(d.periodo)} · comparado com ${faixaBR(d.anterior)}` }),
       el('h3', { className: 'sub-tiles', textContent: 'Na página do hub' }),
       el('div', { className: 'tiles' },
@@ -1481,7 +1882,9 @@
         tileC('Cliques em pedido', fmt(h.cliques_pedido), { extra: variacao(h.cliques_pedido, a.cliques_pedido) }),
         tileC('Taxa de pedido', pct(h.cliques_pedido, h.visitas), { dica: 'Cliques em pedido ÷ visitas', extra: el('span', { className: 'var', textContent: `antes: ${pct(a.cliques_pedido, a.visitas)}` }) })),
       el('h3', { className: 'sub-tiles', textContent: 'Na loja (Tuigo)' }),
-      el('div', { className: 'tiles' },
+      [v.chegadas, v.pedidos, v.receita].every(x => valorDe(x) == null)
+        ? el('p', { className: 'aviso-ga', textContent: `Sem dados da loja neste período (pedidos e receita vêm do Google Analytics). ${v.pedidos?.motivo || ''}` })
+        : el('div', { className: 'tiles' },
         tileGA('Chegadas à loja', v.chegadas), tileGA('Pedidos', v.pedidos), tileGA('Receita', v.receita, brl),
         tileRazao('Ticket médio', razao(v.receita, v.pedidos, brl), 'Receita ÷ pedidos'),
         tileRazao('Conversão na loja', razao(v.pedidos, v.chegadas, pctN), 'Pedidos ÷ chegadas à loja')),
@@ -1520,59 +1923,6 @@
   }
 
   // ---------- Vista: Histórico ----------
-  // ---------- Vista: Criar links (gera o endereço da página com UTM; salvar cria o link rastreável) ----------
-  const ORIGENS = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['google', 'Google'], ['email', 'E-mail'], ['sms', 'SMS'], ['outro', 'Outro…']];
-  const ONDE = [['bio', 'Bio / perfil'], ['story', 'Story'], ['dm', 'Mensagem direta (DM)'], ['automacao', 'Automação (ex.: palavra-chave)'], ['transmissao', 'Lista de transmissão'], ['grupo', 'Grupo'], ['post', 'Post / reels'], ['anuncio', 'Anúncio pago'], ['qrcode', 'QR code impresso'], ['outro', 'Outro…']];
-  const limpar = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  function vistaLinks() {
-    const sel = (lista) => el('select', {}, lista.map(([v, t]) => el('option', { value: v, textContent: t })));
-    const origem = sel(ORIGENS), onde = sel(ONDE);
-    const outraO = el('input', { type: 'text', placeholder: 'Nome da origem', hidden: true }), outraM = el('input', { type: 'text', placeholder: 'Onde o link vai ficar', hidden: true });
-    const camp = el('input', { type: 'text', placeholder: 'ex.: promo_quinta_pizza_g', maxLength: 80 });
-    const saida = el('input', { type: 'text', readOnly: true, ariaLabel: 'Link pronto' });
-    const codigo = el('input', { type: 'text', placeholder: 'automático (ou escolha, ex.: insta-bio)', maxLength: 30 });
-    const msg = el('p', { className: 'ajuda' });
-    const gerar = () => {
-      outraO.hidden = origem.value !== 'outro'; outraM.hidden = onde.value !== 'outro';
-      const o = limpar(origem.value === 'outro' ? outraO.value : origem.value), m = limpar(onde.value === 'outro' ? outraM.value : onde.value), c = limpar(camp.value);
-      const u = new URL(location.origin + '/');
-      if (o) u.searchParams.set('utm_source', o); if (m) u.searchParams.set('utm_medium', m); if (c) u.searchParams.set('utm_campaign', c);
-      saida.value = o && m ? u.href : '';
-      salvar.disabled = !saida.value;
-      msg.textContent = saida.value ? 'Quem clicar entra na página e a origem aparece em Resultados como ' + [o, m, c].filter(Boolean).join(' / ') + '.' : 'Preencha a origem e onde o link vai ficar. O nome da campanha é opcional.';
-    };
-    const rotulo = s => s.selectedOptions[0].textContent.replace('…', '');
-    const salvar = el('button', { type: 'button', className: 'primario', textContent: 'Salvar link' });
-    const salvos = el('div', {});
-    const carregar = () => fetch(`/api/admin?campanhas=1&dias=${periodo}`).then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then(d => {
-      const ativos = d.campanhas.filter(c => !c.arquivada);
-      salvos.replaceChildren(secao('Links salvos', 'Clique no nome para ver as métricas. Salvar gera um utm_id: assim o link também atribui pedidos e receita.',
-        ativos.length ? el('div', { className: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ['Link', 'Origem / onde / campanha', 'Visitas', 'Cliques', 'Pedidos', ''].map(t => el('th', { textContent: t, scope: 'col' })))),
-          el('tbody', {}, ativos.map(c => el('tr', {}, el('th', { scope: 'row' }, el('button', { type: 'button', className: 'link-btn', textContent: c.nome, onclick: () => { campanhaAberta = c.uid; ir('campanhas'); } })),
-            el('td', { textContent: [c.origem, c.meio, c.campanha].filter(Boolean).join(' / ') }), el('td', { textContent: fmt(c.visitas) }), el('td', { textContent: fmt(c.cliques) }),
-            el('td', { textContent: txt(c.pedidos) }), el('td', { className: 'acoes-td' }, botaoCopiar(c.curto || c.link, c.curto ? 'Copiar curto' : 'Copiar link'), c.curto ? botaoCopiar(c.link, 'Copiar completo') : null))))))
-          : el('p', { className: 'ajuda', textContent: 'Nenhum link salvo ainda.' })));
-    }).catch(() => salvos.replaceChildren(el('p', { className: 'ajuda', textContent: 'Não foi possível carregar os links salvos.' })));
-    salvar.onclick = async () => {
-      salvar.disabled = true;
-      const o = limpar(origem.value === 'outro' ? outraO.value : origem.value), m = limpar(onde.value === 'outro' ? outraM.value : onde.value), c = limpar(camp.value);
-      try {
-        await campanhasApi({ acao: 'criar', nome: [rotulo(origem), rotulo(onde), camp.value.trim()].filter(Boolean).join(' – ').slice(0, 80), origem: o, meio: m, campanha: c, codigo: limpar(codigo.value).replace(/_/g, '-') });
-        camp.value = ''; codigo.value = ''; msg.textContent = 'Link salvo! Ele aparece na lista abaixo.'; await carregar();
-      } catch (e) { msg.textContent = e.message; }
-      salvar.disabled = !saida.value;
-    };
-    for (const e of [origem, onde, camp, outraO, outraM]) e.oninput = gerar;
-    gerar(); carregar();
-    const copiar = el('button', { type: 'button', className: 'secundario', textContent: 'Copiar link', onclick: async () => { if (!saida.value) return; try { await navigator.clipboard.writeText(saida.value); } catch { saida.select(); document.execCommand('copy'); } copiar.textContent = 'Copiado!'; setTimeout(() => (copiar.textContent = 'Copiar link'), 1500); } });
-    const campo = (rot, ...x) => el('div', { className: 'campo' }, el('label', { textContent: rot }), ...x);
-    return [el('div', { className: 'res' }, el('div', { className: 'cab-res' }, el('h1', { textContent: 'Criar links' })),
-      el('p', { className: 'ajuda', textContent: 'Gere o endereço da página para cada divulgação. O link pronto aparece sem precisar de campanha (ex.: Instagram + Bio). Para acompanhar as métricas, salve o link: o link copiado depois de salvo tem utm_id e atribui visitas, cliques e vendas. Links só copiados, sem salvar, não têm métricas próprias.' }),
-      el('div', { className: 'painel', style: 'max-width:560px;margin-top:16px' },
-        campo('Origem', origem, outraO), campo('Onde o link vai ficar', onde, outraM),
-        campo('Nome da campanha (opcional)', camp), campo('Código do link curto (só vale ao salvar)', codigo), campo('Link pronto', saida, msg), el('div', { className: 'acoes-linha' }, copiar, salvar)),
-      salvos)];
-  }
   function vistaHistorico() {
     const lista = el('div', {}, el('p', { className: 'ajuda', textContent: 'Carregando…' }));
     fetch('/api/admin?historico=1').then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then(itens => {
@@ -1592,11 +1942,22 @@
       if (b.dataset.vista === (vista === 'editor' ? 'blocos' : vista)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     document.querySelector('.app').classList.toggle('sem-previa', ['resultados', 'campanhas', 'links', 'historico', 'usuarios', 'conta'].includes(vista));
-    $('centro').replaceChildren(...(vista === 'design' ? vistaDesign() : vista === 'historico' ? vistaHistorico() : vista === 'resultados' ? vistaResultados() : vista === 'campanhas' ? vistaCampanhas() : vista === 'links' ? vistaLinks()
+    $('centro').replaceChildren(...(vista === 'design' ? vistaDesign() : vista === 'historico' ? vistaHistorico() : vista === 'resultados' ? vistaResultados() : vista === 'campanhas' || vista === 'links' ? vistaCampanhas()
       : vista === 'usuarios' && estado.eu.papel === 'admin' ? vistaUsuarios() : vista === 'conta' && !estado.eu.mestra ? vistaConta()
       : vista === 'editor' && editando ? vistaEditor(editando) : vistaBlocos()));
   }
   for (const b of document.querySelectorAll('[data-vista]')) b.onclick = () => ir(b.dataset.vista);
+  // Menu recolhido (só ícones): o botão alterna e a escolha fica guardada neste navegador.
+  function aplicarMenu(recolhido) {
+    document.querySelector('.app').classList.toggle('recolhido', recolhido);
+    const r = $('recolher'), texto = recolhido ? 'Expandir menu' : 'Recolher menu';
+    r.setAttribute('aria-expanded', String(!recolhido)); r.setAttribute('aria-label', texto); r.title = texto;
+    for (const b of document.querySelectorAll('.menu .item, .eu .acoes-eu button')) { if (recolhido) b.title = b.textContent.trim(); else b.removeAttribute('title'); }
+  }
+  let menuRecolhido = false;
+  try { menuRecolhido = localStorage.getItem('menuRecolhido') === '1'; } catch {}
+  aplicarMenu(menuRecolhido);
+  $('recolher').onclick = () => { menuRecolhido = !menuRecolhido; try { localStorage.setItem('menuRecolhido', menuRecolhido ? '1' : '0'); } catch {} aplicarMenu(menuRecolhido); };
   $('m-grupo').onclick = () => ir('blocos');
 
   // Endereço público à direita

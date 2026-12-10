@@ -150,6 +150,34 @@ const chamar = (h, req) => new Promise(ok => {
     assert.equal(lk.origin, SITE);
     assert.deepEqual(Object.fromEntries(lk.searchParams), { utm_source: 'whatsapp', utm_medium: 'messaging', utm_campaign: 'natal_2026', utm_id: nc.uid });
     assert.equal((await campanhas.operar({ acao: 'criar', nome: 'Outra', origem: 'whatsapp', meio: 'messaging', campanha: 'natal_2026' }, SITE)).status, 409, 'mesmos parâmetros = campanha repetida');
+    // Variação: a mesma campanha para outro público (utm_content) pode; o mesmo público de novo, não. Tipo, descrição e edição.
+    const publico = await campanhas.operar({ acao: 'criar', nome: 'Natal · inativos', origem: 'whatsapp', meio: 'messaging', campanha: 'natal_2026', conteudo: 'inativos', descricao: 'Clientes sem pedido há 60 dias.\nCupom NATAL10.' }, SITE);
+    assert.equal(publico.status, 200);
+    assert.equal(publico.corpo.campanha.tipo, 'campanha');
+    assert.equal(publico.corpo.campanha.descricao, 'Clientes sem pedido há 60 dias.\nCupom NATAL10.');
+    assert.equal(new URL(publico.corpo.campanha.link).searchParams.get('utm_content'), 'inativos');
+    assert.equal((await campanhas.operar({ acao: 'criar', nome: 'De novo', origem: 'whatsapp', meio: 'messaging', campanha: 'natal_2026', conteudo: 'inativos' }, SITE)).status, 409);
+    const bio = (await campanhas.operar({ acao: 'criar', tipo: 'fixo', nome: 'Instagram – Bio', origem: 'instagram', meio: 'bio', campanha: '' }, SITE)).corpo.campanha;
+    assert.equal(bio.tipo, 'fixo');
+    const editado = await campanhas.operar({ acao: 'editar', uid: bio.uid, nome: 'Bio do Instagram', descricao: 'x'.repeat(3000), tipo: 'campanha' }, SITE);
+    assert.deepEqual([editado.corpo.campanha.nome, editado.corpo.campanha.tipo, editado.corpo.campanha.descricao.length], ['Bio do Instagram', 'campanha', 2000]);
+    assert.equal((await campanhas.operar({ acao: 'editar', uid: bio.uid, tipo: 'outro' }, SITE)).status, 400);
+    // Grupo: livre e editável; editar nome/grupo/descrição nunca muda o endereço do link
+    const enderecoAntes = (await query('select link, codigo, origem, meio, campanha, uid from campanhas where uid = $1', [bio.uid])).rows[0];
+    const agrupado = await campanhas.operar({ acao: 'editar', uid: bio.uid, grupo: '  Fixos   da loja ', descricao: 'na bio' }, SITE);
+    assert.equal(agrupado.corpo.campanha.grupo, 'Fixos da loja');
+    assert.deepEqual((await query('select link, codigo, origem, meio, campanha, uid from campanhas where uid = $1', [bio.uid])).rows[0], enderecoAntes);
+    assert.equal((await campanhas.operar({ acao: 'editar', uid: bio.uid, grupo: '' }, SITE)).corpo.campanha.grupo, null);
+    // Arquivar vários de uma vez (e restaurar); seleção inválida é recusada
+    const varios = [publico.corpo.campanha.uid, bio.uid];
+    assert.equal((await campanhas.operar({ acao: 'arquivar_varios', uids: varios }, SITE)).corpo.alterados, 2);
+    assert.equal((await query('select count(*)::int n from campanhas where arquivada and uid = any($1)', [varios])).rows[0].n, 2);
+    assert.equal((await campanhas.operar({ acao: 'restaurar_varios', uids: varios }, SITE)).corpo.alterados, 2);
+    assert.equal((await campanhas.operar({ acao: 'arquivar_varios', uids: ['x; drop table campanhas'] }, SITE)).status, 400);
+    assert.equal((await campanhas.operar({ acao: 'arquivar_varios', uids: [] }, SITE)).status, 400);
+    // Visita de link antigo cuja origem/meio/campanha é de duas variações: não dá para saber qual; grava sem campanha (não se perde)
+    await chamar(evento, { headers: { 'user-agent': 'Mozilla/5.0' }, body: { tipo: 'view', origem: 'whatsapp', meio: 'messaging', campanha: 'natal_2026' } });
+    assert.equal((await query("select count(*)::int n from eventos where campanha = 'natal_2026' and campanha_id is null")).rows[0].n, 1);
     assert.equal((await campanhas.operar({ acao: 'criar', nome: 'Ruim', origem: 'Whats App', meio: 'messaging', campanha: 'x' }, SITE)).status, 400);
     assert.equal((await campanhas.operar({ acao: 'criar', nome: '', origem: 'a', meio: 'b', campanha: 'c' }, SITE)).status, 400);
     const comTermo = (await campanhas.operar({ acao: 'criar', nome: 'Com termo', origem: 'sms', meio: 'sms', campanha: 'promo_sms', conteudo: 'story_1', termo: 'combo' }, SITE)).corpo.campanha;
@@ -220,7 +248,7 @@ const chamar = (h, req) => new Promise(ok => {
     assert.equal((await get('/api/admin?resultados=1&dias=30&campanha=pf_0000000000')).c, 400);
     assert.equal((await get('/api/admin?resultados=1&dias=30&campanha=x;drop')).c, 400);
     assert.equal((await get('/api/admin?funil=1&dias=30&campanha=' + falso.CAMPANHA_A)).d.passos[0].valor, 2);
-    assert.equal((await get('/api/admin?campanhas=1&dias=30')).d.campanhas.length, 5);
+    assert.equal((await get('/api/admin?campanhas=1&dias=30')).d.campanhas.length, 7);
     assert.equal((await get('/api/admin?campanha=' + falso.CAMPANHA_A + '&dias=30')).d.campanha.uid, falso.CAMPANHA_A);
     assert.equal((await get('/api/admin?campanha=pf_0000000000&dias=30')).c, 404);
     assert.equal((await chamar(admin, { method: 'GET', url: '/api/admin?campanhas=1', headers: {} })).c, 401, 'sem login não lista');

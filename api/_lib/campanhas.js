@@ -11,7 +11,11 @@ const { lojas: LOJAS } = require('../../lojas.js');
 
 const SLUG = /^[a-z0-9][a-z0-9_.-]{0,59}$/; // o mesmo formato que a página aceita gravar (api/evento.js)
 const UID = /^pf_[0-9a-f]{10}$/;
-const COLUNAS = 'id, uid, codigo, nome, origem, meio, campanha, conteudo, termo, link, criado, arquivada';
+const COLUNAS = 'id, uid, codigo, nome, origem, meio, campanha, conteudo, termo, link, criado, arquivada, tipo, descricao, grupo';
+const TIPOS = ['campanha', 'fixo'];
+const MAX_DESCRICAO = 2000;
+const grupoDe = v => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || null;
+const descricaoDe = v => String(v ?? '').trim().slice(0, MAX_DESCRICAO) || null;
 const CODIGO = /^[a-z0-9][a-z0-9_-]{2,29}$/; // o que cabe depois de /l/
 const ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789'; // sem letras que se confundem (i, l, o, 0, 1)
 const codigoAleatorio = () => Array.from(crypto.randomBytes(6), b => ALFABETO[b % ALFABETO.length]).join('');
@@ -37,8 +41,11 @@ async function criar(b, site) {
   for (const [k, rotulo, obrigatorio] of [['origem', 'Origem', 1], ['meio', 'Meio', 1], ['campanha', 'Campanha'], ['conteudo', 'Conteúdo'], ['termo', 'Termo']]) {
     if (!c[k] ? obrigatorio : !SLUG.test(c[k])) return { status: 400, corpo: { erro: `${rotulo}: use letras minúsculas, números, ponto, traço ou _ (até 60).` } };
   }
-  const igual = await query('select nome from campanhas where origem = $1 and meio = $2 and campanha = $3', [c.origem, c.meio, c.campanha]);
-  if (igual.rowCount) return { status: 409, corpo: { erro: `Já existe a campanha "${igual.rows[0].nome}" com essa origem, meio e campanha. Mude um deles.` } };
+  c.tipo = TIPOS.includes(b.tipo) ? b.tipo : 'campanha';
+  c.descricao = descricaoDe(b.descricao);
+  c.grupo = grupoDe(b.grupo);
+  const igual = await query("select nome from campanhas where origem = $1 and meio = $2 and campanha = $3 and coalesce(conteudo, '') = coalesce($4, '')", [c.origem, c.meio, c.campanha, c.conteudo]);
+  if (igual.rowCount) return { status: 409, corpo: { erro: `Já existe "${igual.rows[0].nome}" com essa origem, local, campanha e público. Para a mesma campanha com outro público, mude o público.` } };
   const pedido = slug(b.codigo).toLowerCase();
   if (pedido && !CODIGO.test(pedido)) return { status: 400, corpo: { erro: 'Código do link: 3 a 30 letras minúsculas, números, traço ou _.' } };
   for (let i = 0; i < 5; i++) { // utm_id e código aleatório são sorteados; colisão é quase impossível, mas se houver tentamos outro
@@ -47,10 +54,11 @@ async function criar(b, site) {
     c.link = linkDaCampanha(site, c);
     try {
       // Registros antigos (sem utm_id) com a mesma origem/meio/campanha passam a ser desta campanha, na mesma instrução.
-      const r = await query(`with nova as (insert into campanhas (uid, codigo, nome, origem, meio, campanha, conteudo, termo, link) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLUNAS}),
-        antigos as (update eventos set campanha_id = $1, campanha_por_nome = true where campanha_id is null and origem = $4 and meio = $5 and campanha = $6)
+      const r = await query(`with nova as (insert into campanhas (uid, codigo, nome, origem, meio, campanha, conteudo, termo, link, tipo, descricao, grupo) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning ${COLUNAS}),
+        antigos as (update eventos set campanha_id = $1, campanha_por_nome = true where campanha_id is null and origem = $4 and meio = $5 and campanha = $6
+          and not exists (select 1 from campanhas o where o.origem = $4 and o.meio = $5 and o.campanha = $6))
         select * from nova`,
-        [c.uid, c.codigo, c.nome, c.origem, c.meio, c.campanha, c.conteudo, c.termo, c.link]);
+        [c.uid, c.codigo, c.nome, c.origem, c.meio, c.campanha, c.conteudo, c.termo, c.link, c.tipo, c.descricao, c.grupo]);
       return { status: 200, corpo: { campanha: comCurto(r.rows[0], site) } };
     } catch (e) {
       const onde = e.constraint || e.detail || '';
@@ -61,11 +69,14 @@ async function criar(b, site) {
   throw new Error('não foi possível gerar um utm_id único');
 }
 
-// Só o nome e o arquivamento mudam; arquivar não apaga eventos nem vendas e o link continua valendo.
+// Só nome, descrição, grupo, tipo e arquivamento mudam (as UTMs não: o link já pode ter sido enviado); arquivar não apaga eventos nem vendas e o link continua valendo.
 async function mudar(b) {
   if (!UID.test(b.uid || '')) return { status: 400, corpo: { erro: 'Campanha inválida.' } };
   const sets = [], v = [];
   if ('nome' in b) { const nome = slug(b.nome); if (!nome || nome.length > 80) return { status: 400, corpo: { erro: 'Dê um nome interno de até 80 letras.' } }; v.push(nome); sets.push(`nome = $${v.length}`); }
+  if ('descricao' in b) { v.push(descricaoDe(b.descricao)); sets.push(`descricao = $${v.length}`); }
+  if ('grupo' in b) { v.push(grupoDe(b.grupo)); sets.push(`grupo = $${v.length}`); }
+  if ('tipo' in b) { if (!TIPOS.includes(b.tipo)) return { status: 400, corpo: { erro: 'Tipo inválido.' } }; v.push(b.tipo); sets.push(`tipo = $${v.length}`); }
   if ('arquivada' in b) { v.push(!!b.arquivada); sets.push(`arquivada = $${v.length}`); }
   if (!sets.length) return { status: 400, corpo: { erro: 'Nada para mudar.' } };
   v.push(b.uid);
@@ -183,7 +194,15 @@ async function detalhe(uid, dias, site) {
 async function operar(b, site) {
   if (b.acao === 'criar') return criar(b, site);
   if (b.acao === 'renomear') return mudar({ uid: b.uid, nome: b.nome });
+  if (b.acao === 'editar') return mudar(Object.fromEntries(['uid', 'nome', 'descricao', 'tipo', 'grupo'].filter(k => b[k] !== undefined).map(k => [k, b[k]]))); // só o que veio
   if (b.acao === 'arquivar' || b.acao === 'restaurar') return mudar({ uid: b.uid, arquivada: b.acao === 'arquivar' });
+  // Vários de uma vez (seleção na lista). Arquivar não apaga nada e o link continua valendo.
+  if (b.acao === 'arquivar_varios' || b.acao === 'restaurar_varios') {
+    const uids = Array.isArray(b.uids) ? [...new Set(b.uids)] : [];
+    if (!uids.length || uids.length > 500 || !uids.every(u => UID.test(u))) return { status: 400, corpo: { erro: 'Seleção inválida.' } };
+    const r = await query('update campanhas set arquivada = $1 where uid = any($2::text[])', [b.acao === 'arquivar_varios', uids]);
+    return { status: 200, corpo: { alterados: r.rowCount } };
+  }
   return { status: 400, corpo: { erro: 'Ação desconhecida.' } };
 }
 

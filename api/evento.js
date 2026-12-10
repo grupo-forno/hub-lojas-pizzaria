@@ -15,9 +15,9 @@ module.exports = async (req, res) => {
   if (!b || !TIPOS.includes(b.tipo)) return res.status(400).end();
   const linkId = Number.isInteger(b.link_id) && b.link_id > 0 ? b.link_id : null;
   try {
-    // Sem utm_id (link antigo): fica com a campanha de mesma origem/meio/campanha, se houver.
+    // Sem utm_id (link antigo): fica com a campanha de mesma origem/meio/campanha, se for uma só (variações por público dividem os três).
     await query(
-      `with c as (select uid from campanhas where $9::text is null and origem = $5 and meio = $6 and campanha = $7)
+      `with c as (select min(uid) uid from campanhas where $9::text is null and origem = $5 and meio = $6 and campanha = $7 having count(*) = 1)
       insert into eventos (tipo, link_id, loja, acao, origem, meio, campanha, dispositivo, campanha_id, campanha_por_nome)
       values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, (select uid from c)), exists (select 1 from c))`,
       [b.tipo, linkId, texto(b.loja), texto(b.acao), texto(b.origem), texto(b.meio), texto(b.campanha), aparelho(req.headers['user-agent'] || ''), texto(b.utm_id)],
