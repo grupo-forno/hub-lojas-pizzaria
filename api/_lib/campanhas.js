@@ -203,6 +203,12 @@ async function operar(b, site) {
     const r = await query('update campanhas set arquivada = $1 where uid = any($2::text[])', [b.acao === 'arquivar_varios', uids]);
     return { status: 200, corpo: { alterados: r.rowCount } };
   }
+  if (b.acao === 'agrupar_varios') { // grupo vazio = tira do grupo
+    const uids = Array.isArray(b.uids) ? [...new Set(b.uids)] : [];
+    if (!uids.length || uids.length > 500 || !uids.every(u => UID.test(u))) return { status: 400, corpo: { erro: 'Seleção inválida.' } };
+    const r = await query('update campanhas set grupo = $1 where uid = any($2::text[])', [grupoDe(b.grupo), uids]);
+    return { status: 200, corpo: { alterados: r.rowCount } };
+  }
   return { status: 400, corpo: { erro: 'Ação desconhecida.' } };
 }
 

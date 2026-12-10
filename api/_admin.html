@@ -1664,7 +1664,7 @@
           el('button', { type: 'button', className: 'link-btn', textContent: 'Desfazer', onclick: () => { const x = desfazer; desfazer = null; emMassa(x.acao, x.uids.map(uid => ({ uid }))).then(() => { desfazer = null; desenhar(); }); } }),
           el('button', { type: 'button', className: 'fechar-aviso', ariaLabel: 'Fechar aviso', textContent: '×', onclick: () => { desfazer = null; pintar(); } }))
         : !sel.length && mostrar.length > 1
-          ? el('div', { className: 'dica-sel' }, el('span', { textContent: 'Muitos links? Marque as caixinhas para arquivar vários de uma vez.' }),
+          ? el('div', { className: 'dica-sel' }, el('span', { textContent: 'Muitos links? Marque as caixinhas para arquivar ou mover vários para um grupo de uma vez.' }),
             semVisita.length ? el('button', { type: 'button', className: 'link-btn', textContent: `Selecionar os ${semVisita.length} sem visitas no período`, onclick: () => { semVisita.forEach(c => selecionados.add(c.uid)); pintar(); } }) : null)
           : null;
       const barraSel = sel.length
@@ -1672,7 +1672,8 @@
           el('b', { textContent: `${sel.length} selecionado${sel.length > 1 ? 's' : ''}` }),
           paraArquivar.length ? el('button', { type: 'button', className: 'primario pequeno', textContent: `Arquivar ${paraArquivar.length}`, onclick: () => emMassa('arquivar_varios', paraArquivar) }) : null,
           paraRestaurar.length ? el('button', { type: 'button', className: 'primario pequeno', textContent: `Restaurar ${paraRestaurar.length}`, onclick: () => emMassa('restaurar_varios', paraRestaurar) }) : null,
-          el('button', { type: 'button', className: 'secundario pequeno', textContent: 'Limpar seleção', onclick: () => { selecionados.clear(); pintar(); } }),
+          el('button', { type: 'button', className: 'primario pequeno', textContent: 'Mover para grupo', onclick: () => moverParaGrupo(sel) }),
+          el('button', { type: 'button', className: 'secundario pequeno', textContent: 'Desmarcar todos', title: 'Desmarca os links selecionados (não muda nada neles)', onclick: () => { selecionados.clear(); pintar(); } }),
           el('span', { className: 'nota-sel', textContent: 'Arquivar só tira da lista: o link continua funcionando e os números ficam guardados.' }))
         : null;
       const vazio = !doTipo.length
@@ -1832,6 +1833,23 @@
     };
     pe.append(el('button', { type: 'button', className: 'secundario', textContent: 'Cancelar', onclick: () => dlg.close() }), salvar);
     nome.focus();
+  }
+
+  // Vários links de uma vez para um grupo novo ou existente (vazio = tirar do grupo).
+  function moverParaGrupo(lista) {
+    const [grupoI, cGrupo] = campoGrupo(lista.every(c => c.grupo === lista[0].grupo) ? lista[0].grupo : '');
+    const msg = el('p', { className: 'erro', hidden: true });
+    const { dlg, pe } = janela(`Mover ${lista.length} link${lista.length > 1 ? 's' : ''} para um grupo`,
+      el('p', { className: 'ajuda', textContent: 'Escolha um grupo da lista ou digite um nome novo para criar. Deixe vazio para tirar do grupo. O endereço dos links não muda.' }), cGrupo, msg);
+    const ok = el('button', { type: 'button', className: 'primario', textContent: 'Mover' });
+    ok.onclick = async () => {
+      ok.disabled = true;
+      try { await campanhasApi({ acao: 'agrupar_varios', uids: lista.map(c => c.uid), grupo: grupoI.value }); selecionados.clear(); dlg.close(); desenhar(); }
+      catch (e) { msg.textContent = e.message; msg.hidden = false; ok.disabled = false; }
+    };
+    grupoI.onkeydown = e => { if (e.key === 'Enter') ok.click(); };
+    pe.append(el('button', { type: 'button', className: 'secundario', textContent: 'Cancelar', onclick: () => dlg.close() }), ok);
+    grupoI.focus();
   }
 
   // ---------- Detalhe ----------
